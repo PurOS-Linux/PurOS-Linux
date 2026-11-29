@@ -161,9 +161,6 @@ printf '[Resolve]\nLLMNR=no\nMulticastDNS=no\n' > "$AIR/etc/systemd/resolved.con
 
 log "Identity"
 echo puros > "$AIR/etc/hostname"
-ln -sf puros-update "$AIR/usr/local/bin/puros-update"
-ln -sf puros-drivers "$AIR/usr/local/bin/puros-drivers"
-ln -sf puros-installer "$AIR/usr/local/bin/puros-installer"
 printf 'LANG=ru_RU.UTF-8\n' > "$AIR/etc/locale.conf"
 printf 'KEYMAP=us\nFONT=cyr-sun16\n' > "$AIR/etc/vconsole.conf"
 cat > "$AIR/etc/pacman.d/hooks/40-locale-gen.hook" <<'EOF'
