@@ -11,9 +11,11 @@ H=/home/furry
 desk=$(sudo -u furry xdg-user-dir DESKTOP 2>/dev/null || echo "$H/Desktop")
 [[ $desk == "$H" ]] && desk="$H/Desktop"
 mkdir -p "$desk" "$H/.config/autostart" "$H/.config/puros"
-for app in puros-installer puros-academy; do
-    cp /usr/share/applications/$app.desktop "$desk/"
-    chmod +x "$desk/$app.desktop"
+for app in puros-installer puros-about puros-welcome puros-pet; do
+    if [[ -f /usr/share/applications/$app.desktop ]]; then
+        cp /usr/share/applications/$app.desktop "$desk/"
+        chmod +x "$desk/$app.desktop"
+    fi
 done
 cp /usr/share/applications/puros-installer.desktop "$H/.config/autostart/"
 touch "$H/.config/puros/academy-shown"
