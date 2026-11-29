@@ -20,15 +20,14 @@ BASE_PACKAGES = [
 # id, title, blurb, ram (MB idle, approx), level, display manager, packages, session name, x11?
 # desktops the testers haven't confirmed yet (beta, 24.11: MATE, Deepin)
 EXPERIMENTAL = " Экспериментальная: тестеры её ещё не проверили, возможны ошибки."
-# Zen / LTS: the stock and PurOS kernels go in next to them as spares (backend.FURROS_KERNEL_WITH)
+# Zen / LTS: the stock and PurOS kernels go in next to them as spares (backend.PUROS_KERNEL_WITH)
 KERNEL_SPARES = " Обычное ядро и ядро PurOS ставятся рядом запасными (нужен интернет)."
 
 DESKTOPS = [
     {
-        "id": "kde", "name": "KDE Plasma", "tag": "Рекомендуем",
-        "blurb": "Красивая и очень настраиваемая. Похожа на Windows: меню внизу слева, панель задач. "
-                 "Лучше всего оформлена в стиле FurrOS.",
-        "ram": 900, "level": "Новичкам", "dm": "sddm", "session": "plasma", "x11": False,
+        "id": "kde", "name": "KDE Plasma", "tag": "Графика #1",
+        "blurb": "Флагманская графическая оболочка: гибкая, быстрая, с поддержкой живых обоев и полной монохромной темой PurOS.",
+        "ram": 900, "level": "Графика", "dm": "sddm", "session": "plasma", "x11": False,
         "packages": ["plasma-desktop", "plasma-nm", "plasma-pa", "powerdevil", "kscreen", "bluedevil",
                      "kde-gtk-config", "breeze-gtk", "sddm", "sddm-kcm", "plasma-systemmonitor", "kinfocenter",
                      "systemsettings", "xdg-desktop-portal-kde", "konsole", "dolphin", "kate", "ark",
@@ -36,145 +35,26 @@ DESKTOPS = [
                      "plasma-browser-integration", "kwalletmanager", "kdeconnect", "plasma-firewall"],
     },
     {
-        "id": "gnome", "name": "GNOME", "tag": "Минимализм",
-        "blurb": "Чистая и современная, управляется жестами и клавишей Super. "
-                 "Всё в одном обзоре: окна, приложения, поиск.",
-        "ram": 1100, "level": "Новичкам", "dm": "gdm", "session": "gnome", "x11": False,
-        "packages": ["gnome-shell", "gnome-control-center", "gnome-console", "nautilus", "gnome-tweaks",
-                     "gnome-text-editor", "loupe", "papers", "gnome-system-monitor", "gnome-calculator",
-                     "gnome-disk-utility", "gnome-shell-extensions", "gnome-shell-extension-appindicator",
-                     "xdg-desktop-portal-gnome", "gnome-backgrounds", "gdm", "file-roller", "gnome-keyring"],
-    },
-    {
-        "id": "cosmic", "name": "COSMIC", "tag": "Новинка",
-        "blurb": "Новая быстрая оболочка на Rust от System76. Плавающая док-панель и "
-                 "удобная автоплитка окон одним переключателем.",
-        "ram": 700, "level": "Новичкам", "dm": "cosmic-greeter", "session": "cosmic", "x11": False,
+        "id": "cosmic", "name": "COSMIC", "tag": "Графика #2",
+        "blurb": "Быстрая современная оболочка на Rust от System76: плавающая док-панель, переключение автоплитки окон одним кликом и поддержка живых обоев.",
+        "ram": 700, "level": "Графика", "dm": "cosmic-greeter", "session": "cosmic", "x11": False,
         "packages": ["cosmic"],
     },
     {
-        "id": "cinnamon", "name": "Cinnamon", "tag": "Как Windows",
-        "blurb": "Классический рабочий стол: меню «Пуск», панель снизу, значки на столе. "
-                 "Самый привычный вариант после Windows.",
-        "ram": 650, "level": "Новичкам", "dm": "sddm", "session": "cinnamon", "x11": True,
-        "packages": ["cinnamon", "nemo-fileroller", "gnome-terminal", "gnome-text-editor", "loupe",
-                     "papers", "gnome-calculator", "gnome-system-monitor", "network-manager-applet",
-                     "blueman", "gnome-keyring", "sddm"],
+        "id": "console-pro", "name": "Прокачанная консоль (TUI)", "tag": "Консоль #1",
+        "blurb": "Умный терминальный рабочий стол без тяжёлого GUI: zsh, tmux, neovim, yazi, mc, btop, fzf и мышь в консоли (gpm).",
+        "ram": 160, "level": "Консоль", "dm": None, "session": None, "x11": False,
+        "packages": ["zsh", "tmux", "neovim", "yazi", "mc", "btop", "fzf", "ripgrep", "bat", "eza", "gpm"],
     },
     {
-        "id": "xfce", "name": "Xfce", "tag": "Экспериментальная",
-        # tester-confirmed on X11 (24.11); the Wayland session (labwc) is not confirmed on real hardware yet
-        "blurb": "Лёгкая и надёжная. Отлично работает на старых ноутбуках и слабых ПК, "
-                 "при этом всё настраивается мышкой. Экспериментальная: в обычном сеансе (X11) проверена тестерами, "
-                 "сеанс Wayland пока может работать с ошибками.",
-        "ram": 450, "level": "Новичкам", "dm": "sddm", "session": "xfce", "x11": True,
-        # labwc: Xfce 4.20's Wayland session (startxfce4 --wayland) runs on it; without it that session dies at once
-        # and the monitor shows "no signal" (tester report 23.11)
-        "packages": ["xfce4", "xfce4-goodies", "network-manager-applet", "pavucontrol", "blueman",
-                     "gnome-keyring", "sddm", "labwc"],
-    },
-    {
-        "id": "mate", "name": "MATE", "tag": "Экспериментальная",
-        "blurb": "Наследник старого доброго GNOME 2: две панели, меню, всё на своих местах. "
-                 "Лёгкая и спокойная." + EXPERIMENTAL,
-        "ram": 500, "level": "Новичкам", "dm": "sddm", "session": "mate", "x11": True,
-        "packages": ["mate", "mate-extra", "network-manager-applet", "blueman", "gnome-keyring", "sddm"],
-    },
-    {
-        "id": "budgie", "name": "Budgie", "tag": "Стильная",
-        "blurb": "Аккуратная панель сверху и боковая шторка уведомлений Raven. "
-                 "Простая, но современная.",
-        "ram": 600, "level": "Новичкам", "dm": "sddm", "session": "budgie-desktop", "x11": True,
-        "packages": ["budgie-desktop", "budgie-control-center", "budgie-desktop-view",
-                     "budgie-backgrounds", "nemo", "gnome-terminal", "gnome-text-editor",
-                     "network-manager-applet", "blueman", "gnome-keyring", "sddm"],
-    },
-    {
-        "id": "lxqt", "name": "LXQt", "tag": "Сверхлёгкая",
-        "blurb": "Самая экономная из полноценных оболочек. Подойдёт даже для очень старых "
-                 "компьютеров с 2 ГБ памяти.",
-        "ram": 350, "level": "Новичкам", "dm": "sddm", "session": "lxqt", "x11": True,
-        "packages": ["lxqt", "openbox", "breeze-icons", "featherpad", "network-manager-applet",
-                     "pavucontrol-qt", "xdg-desktop-portal-lxqt", "sddm"],
-    },
-    {
-        "id": "deepin", "name": "Deepin", "tag": "Экспериментальная",
-        "blurb": "Очень красивая оболочка с док-панелью и плавными эффектами, похожа на macOS. "
-                 "Иногда капризничает после обновлений." + EXPERIMENTAL,
-        "ram": 1000, "level": "Новичкам", "dm": "sddm", "session": "deepin", "x11": True,
-        "packages": ["deepin", "deepin-kwin", "deepin-terminal", "deepin-editor", "deepin-image-viewer",
-                     "deepin-calculator", "deepin-system-monitor", "sddm"],
-    },
-    {
-        "id": "hyprland", "name": "Hyprland", "tag": "Для красоты",
-        "blurb": "Плиточный композитор с анимациями и скруглёнными окнами. Управление с клавиатуры. "
-                 "PurOS ставит готовый «райс» с Waybar.",
-        "ram": 500, "level": "Опытным", "dm": "sddm", "session": "hyprland", "x11": False,
-        "packages": ["hyprland", "swaybg", "hyprlock", "hypridle", "waybar", "wofi", "kitty", "mako",
-                     "thunar", "grim", "slurp", "wl-clipboard", "brightnessctl", "pavucontrol",
-                     "network-manager-applet", "polkit-kde-agent", "xdg-desktop-portal-hyprland",
-                     "qt5-wayland", "qt6-wayland", "sddm"],
-    },
-    {
-        "id": "niri", "name": "Niri", "tag": "Прокрутка",
-        "blurb": "Модный композитор, где окна стоят в бесконечной ленте и прокручиваются вбок. "
-                 "Очень удобно на широких мониторах.",
-        "ram": 350, "level": "Опытным", "dm": "sddm", "session": "niri", "x11": False,
-        "packages": ["niri", "waybar", "fuzzel", "alacritty", "mako", "swaybg", "swaylock", "xwayland-satellite",
-                     "xdg-desktop-portal-gnome", "thunar", "pavucontrol", "network-manager-applet", "polkit-gnome",
-                     "brightnessctl", "wl-clipboard", "grim", "slurp", "sddm"],
-    },
-    {
-        "id": "sway", "name": "Sway", "tag": "Плитки",
-        "blurb": "Строгий плиточный менеджер окон для Wayland, совместимый с i3. "
-                 "Минимум отвлекающего, максимум клавиатуры.",
-        "ram": 300, "level": "Опытным", "dm": "sddm", "session": "sway", "x11": False,
-        "packages": ["sway", "swaybg", "swayidle", "swaylock", "waybar", "wofi", "foot", "mako", "thunar",
-                     "grim", "slurp", "wl-clipboard", "brightnessctl", "pavucontrol",
-                     "network-manager-applet", "polkit-gnome", "xdg-desktop-portal-wlr", "sddm"],
-    },
-    {
-        "id": "i3", "name": "i3", "tag": "Хардкор",
-        "blurb": "Легендарный плиточный менеджер для X11. Очень быстрый, всё через "
-                 "горячие клавиши и текстовый конфиг.",
-        "ram": 250, "level": "Опытным", "dm": "sddm", "session": "i3", "x11": True,
-        "packages": ["i3-wm", "i3status", "i3lock", "rofi", "alacritty", "picom", "feh", "dunst", "thunar",
-                     "maim", "xclip", "network-manager-applet", "pavucontrol", "polkit-gnome", "sddm"],
-    },
-    {
-        "id": "bspwm", "name": "bspwm", "tag": "Минимал",
-        "blurb": "Окна делят экран как двоичное дерево. Горячие клавиши в sxhkd, панель Polybar. "
-                 "Любимец «райсеров» на r/unixporn.",
-        "ram": 220, "level": "Опытным", "dm": "sddm", "session": "bspwm", "x11": True,
-        "packages": ["bspwm", "sxhkd", "polybar", "rofi", "alacritty", "picom", "feh", "dunst", "thunar", "maim", "i3lock",
-                     "xclip", "network-manager-applet", "pavucontrol", "polkit-gnome", "sddm"],
-    },
-    {
-        "id": "awesome", "name": "Awesome", "tag": "На Lua",
-        "blurb": "Плиточный менеджер с встроенной панелью, настраивается на языке Lua. "
-                 "Можно запрограммировать что угодно.",
-        "ram": 250, "level": "Опытным", "dm": "sddm", "session": "awesome", "x11": True,
-        "packages": ["maim", "xclip", "awesome", "alacritty", "rofi", "picom", "thunar", "network-manager-applet", "pavucontrol",
-                     "polkit-gnome", "sddm"],
-    },
-    {
-        "id": "qtile", "name": "Qtile", "tag": "На Python",
-        "blurb": "Плиточный менеджер, который целиком настраивается на Python. "
-                 "Идеален, если ты программист.",
-        "ram": 280, "level": "Опытным", "dm": "sddm", "session": "qtile", "x11": True,
-        "packages": ["maim", "xclip", "qtile", "python-psutil", "alacritty", "rofi", "picom", "feh", "dunst", "thunar",
-                     "network-manager-applet", "pavucontrol", "polkit-gnome", "sddm"],
-    },
-    {
-        "id": "console", "name": "Только консоль", "tag": "Без графики",
-        "blurb": "Никакой графики: только терминал. Для серверов и тех, кто хочет собрать "
-                 "всё сам с нуля.",
-        "ram": 120, "level": "Экспертам", "dm": None, "session": None, "x11": False,
-        "packages": [],
+        "id": "console", "name": "Чистая консоль (TTY)", "tag": "Консоль #2",
+        "blurb": "Никакой графики: только чистый TTY, bash, zsh и tmux. Минимум ресурсов и полный контроль.",
+        "ram": 100, "level": "Консоль", "dm": None, "session": None, "x11": False,
+        "packages": ["zsh", "tmux"],
     },
 ]
 
-TILING = {"hyprland", "niri", "sway", "i3", "bspwm", "awesome", "qtile"}
+TILING = set()
 
 X11_PACKAGES =["xorg-server", "xorg-xinit", "xorg-xrandr"]
 
@@ -203,7 +83,16 @@ APP_BUNDLES = [
      "packages": ["telegram-desktop", "discord"], "default": False},
     {"id": "stream", "name": "Стримы и запись", "blurb": "OBS Studio для записи экрана и стримов.",
      "packages": ["obs-studio"], "default": False},
-    {"id": "dev", "name": "Программирование", "blurb": "VS Code (OSS), base-devel, Python, Node.js, Rust (rustup).",
+    {"id": "vpn", "name": "Happ VPN",
+     "blurb": "Приватный VPN (VLESS / Reality): команда happ-vpn и авторазрешение tun0 в UFW.",
+     "packages": [], "default": True},
+    {"id": "antigravity", "name": "Google Antigravity",
+     "blurb": "AI IDE и агентная платформа Google Antigravity (приложение и команда agy).",
+     "packages": [], "default": True},
+    {"id": "gamedev", "name": "Разработка игр и 3D",
+     "blurb": "Godot Engine, Blender и запуск Google Antigravity CLI (agy).",
+     "packages": ["godot", "blender"], "default": False},
+    {"id": "dev", "name": "Программирование", "blurb": "VS Code (OSS), base-devel, Python, Node.js, Rust (rustup) и agy.",
      "packages": ["code", "base-devel", "python-pip", "nodejs", "npm", "rustup"], "default": False},
     {"id": "aur", "name": "Помощник AUR (yay)", "blurb": "Доступ к тысячам пакетов из AUR одной командой.",
      "packages": ["base-devel"], "default": True},
@@ -229,18 +118,9 @@ APP_BUNDLES = [
 ]
 
 WALLPAPERS = [
-    ("furros-default.png", "PurOS"),
-    ("furros-pixie-lying.png", "Пикси: лежит"),
-    ("furros-lapa-wave.png", "Лапа: привет"),
-    ("furros-lapa-timer.png", "Лапа: таймер"),
-    ("furros-lapa-grr.png", "Лапа: грр"),
-    ("furros-lapa-hoodie.png", "Лапа: худи"),
-    ("furros-lapa-sip.png", "Лапа: прочитано"),
-    ("furros-lapa-heart.png", "Лапа: ♥"),
-    ("furros-velvet.png", "Велвет"),
-    ("furros-velvet-2.png", "Велвет: вкусняшка"),
-    ("furros-mimi.png", "Мими"),
-    ("furros-bubblegum.png", "Bubblegum"),
+    ("puros-default.png", "PurOS ЧБ"),
+    ("puros-latex-oled.png", "OLED Латекс"),
+    ("puros-changed-library.png", "Тёмная библиотека"),
 ]
 
 # UI language code -> (system locale, native name, default keyboard layouts, default timezone)
@@ -251,7 +131,7 @@ LANGUAGES = {
     "es": ("es_ES.UTF-8", "Español", ["es"], "Europe/Madrid"),
 }
 
-# animated wallpapers: (file stem in /usr/share/backgrounds/furros/animated, title, has flashing colours)
+# animated wallpapers: (file stem in /usr/share/backgrounds/puros/animated, title, has flashing colours)
 ANIMATED = [
     ("anim-pitbull-terrier", "Pitbull Terrier", False),
     ("anim-just-be-competent", "Just Be Competent", False),
@@ -283,15 +163,15 @@ ANIMATED = [
 ]
 # desktops where the video actually moves; everywhere else a still frame is used
 # live (video) wallpapers: KDE (Smart Video Wallpaper), Wayland tilers (mpvpaper), X11 tilers (xwinwrap + mpv)
-VIDEO_DESKTOPS = {"kde", "hyprland", "sway", "niri", "cosmic", "i3", "bspwm", "awesome", "qtile"}   # COSMIC: mpvpaper
-X11_VIDEO_DESKTOPS = {"i3", "bspwm", "awesome", "qtile"}
+VIDEO_DESKTOPS = {"kde", "cosmic"}
+X11_VIDEO_DESKTOPS = set()
 
-# the kernel; "linux-furros" comes from [furros] once it is set up, so the stock kernel stays as the spare one
+# the kernel; "linux-puros" comes from [puros] once it is set up, so the stock kernel stays as the spare one
 KERNELS = [
     {"id": "linux", "name": "Обычное", "blurb": "Свежее ядро Arch. Подходит почти всем", "default": True},
     {"id": "linux-zen", "name": "Zen", "blurb": "Отзывчивее под нагрузкой: игры, стримы, музыка." + KERNEL_SPARES, "default": False},
     {"id": "linux-lts", "name": "LTS", "blurb": "Долгой поддержки: меньше сюрпризов, для работы и старого железа." + KERNEL_SPARES, "default": False},
-    {"id": "linux-furros", "name": "PurOS", "blurb": "Наше ядро для игр и рабочего стола. Нужен интернет во время установки",
+    {"id": "linux-puros", "name": "PurOS", "blurb": "Наше ядро для игр и рабочего стола. Нужен интернет во время установки",
      "default": False},
 ]
 KERNEL_IDS = {k["id"] for k in KERNELS}

@@ -1,0 +1,5 @@
+#!/bin/sh
+if [ -n "${DISPLAY:-}" ]; then
+    QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-xcb}" exec python3 /usr/lib/puros/academy/puros_pet.py "$@"
+fi
+exec python3 /usr/lib/puros/academy/puros_pet.py "$@"

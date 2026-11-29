@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome to PurOS
+Name[ru]=Добро пожаловать в PurOS
+Name[pl]=Witaj w PurOS
+Name[es]=Bienvenido a PurOS
+Comment=First steps in PurOS
+Comment[ru]=Первые шаги в PurOS
+Comment[pl]=Pierwsze kroki w PurOS
+Comment[es]=Primeros pasos en PurOS
+Exec=puros-welcome --no-school
+Icon=puros-welcome
+Terminal=false
+Categories=System;
+Keywords=welcome;start;puros;
+StartupWMClass=puros-welcome

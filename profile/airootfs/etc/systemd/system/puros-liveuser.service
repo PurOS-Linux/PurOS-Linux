@@ -1,0 +1,12 @@
+[Unit]
+Description=Create the PurOS live user
+Before=display-manager.service systemd-user-sessions.service
+After=systemd-sysusers.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/puros-liveuser
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

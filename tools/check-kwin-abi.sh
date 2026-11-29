@@ -3,11 +3,11 @@
 # kglobalacceld still exist? Catches the 18.11 breakage (Arch deepin-kwin 6.0.8-12 vs kscreenlocker 6.8:
 # "symbol lookup error", DDE left without a window manager) before a user does. Runs in the builder as root,
 # like check-packages.sh; downloads only the packages themselves (no dependencies) into a private pacman db.
-#   bash /root/furros-src/tools/check-kwin-abi.sh            exit 1 = our shipped build is broken
+#   bash /root/puros-src/tools/check-kwin-abi.sh            exit 1 = our shipped build is broken
 # Checked:
-#   * furros-deepin-kwin from /root/pkgs (what FurrOS ships)  -> must PASS
+#   * puros-deepin-kwin from /root/pkgs (what PurOS ships)  -> must PASS
 #   * Arch's deepin-kwin                                      -> informational: once it passes again, Arch has
-#     rebuilt it and packages/furros-deepin-kwin can be retired
+#     rebuilt it and packages/puros-deepin-kwin can be retired
 set -uo pipefail
 W=/tmp/kwin-abi
 DB=$W/db
@@ -46,16 +46,16 @@ check() {  # check <label> <package file> -> 0 when every ScreenLocker/KGlobalAc
 }
 
 RC=0
-ours=$(ls /root/pkgs/furros-deepin-kwin-*.pkg.tar.zst 2>/dev/null | sort -V | tail -1)
+ours=$(ls /root/pkgs/puros-deepin-kwin-*.pkg.tar.zst 2>/dev/null | sort -V | tail -1)
 if [[ -n $ours ]]; then
-    check furros-deepin-kwin "$ours" || RC=1
+    check puros-deepin-kwin "$ours" || RC=1
 else
-    echo "FAIL furros-deepin-kwin: no package in /root/pkgs (build packages/furros-deepin-kwin)"; RC=1
+    echo "FAIL puros-deepin-kwin: no package in /root/pkgs (build packages/puros-deepin-kwin)"; RC=1
 fi
 if check arch-deepin-kwin "$(ls "$W"/pkgs/deepin-kwin-*.pkg.tar.zst | head -1)"; then
-    echo "NOTE Arch's deepin-kwin loads with today's KDE libraries again: furros-deepin-kwin can be retired"
+    echo "NOTE Arch's deepin-kwin loads with today's KDE libraries again: puros-deepin-kwin can be retired"
 else
-    echo "NOTE Arch's deepin-kwin is still broken: keep shipping furros-deepin-kwin"
+    echo "NOTE Arch's deepin-kwin is still broken: keep shipping puros-deepin-kwin"
 fi
 echo "KWIN ABI CHECK DONE: $([[ $RC == 0 ]] && echo ok || echo FAILED)"
 exit $RC

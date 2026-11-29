@@ -21,10 +21,10 @@ body:
       label: "Где случилось? / Where did it happen?"
       options:
         - "Установщик / Installer"
-        - "Загрузка (FurrBoot, GRUB) / Boot"
+        - "Загрузка (PurBoot, GRUB) / Boot"
         - "Рабочий стол / Desktop"
         - "Школа Лапы / Lapa's School"
-        - "Обновление (furros-update) / Update"
+        - "Обновление (puros-update) / Update"
         - "Драйверы / Drivers"
         - "PurOS Downloader"
         - "Другое / Other"
@@ -52,5 +52,5 @@ body:
     id: logs
     attributes:
       label: "Логи / Logs"
-      description: "Установщик: /tmp/furros-install.log · система: `journalctl -b -p 3`"
+      description: "Установщик: /tmp/puros-install.log · система: `journalctl -b -p 3`"
       render: text

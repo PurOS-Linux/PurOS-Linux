@@ -21,11 +21,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "drivers"))
 import catalog  # noqa: E402
-import furros_hw  # noqa: E402
+import puros_hw  # noqa: E402
 from i18n import STRINGS  # noqa: E402
 
-MNT = Path("/mnt/furros")
-SHARE = Path("/usr/share/furros")
+MNT = Path("/mnt/puros")
+SHARE = Path("/usr/share/puros")
 DRY = False
 LANG = "ru"
 
@@ -207,7 +207,7 @@ def check_shared_esp(disk, esp):
     if info != "gpt" or len(part_) < 3 or f"/dev/{part_[0]}" != disk or part_[1].lower() != ESP_GUID or part_[2] != "vfat":
         raise InstallError(T("На этом диске нет раздела EFI (диск не GPT): поставь PurOS на весь диск или на другой"))
     # read-only look: Windows' EFI partition is not written until grub-install
-    tmp = "/run/furros-esp-check"
+    tmp = "/run/puros-esp-check"
     run(f"mkdir -p {tmp} && mount -o ro -t vfat {esp} {tmp}")
     try:
         st = os.statvfs(tmp)
@@ -220,7 +220,7 @@ def check_shared_esp(disk, esp):
                              ESP_MIN_FREE // 1024 ** 2))
 
 
-FURROS_MIN = 20 * 1024 ** 3   # same numbers as the installer window
+PUROS_MIN = 20 * 1024 ** 3   # same numbers as the installer window
 WIN_RESERVE = 10 * 1024 ** 3  # left free inside Windows after shrinking
 MIB = 1024 ** 2
 
@@ -250,7 +250,7 @@ def shrink_windows(disk, shrink):
     out(f"shrink {p} on {pk}: {fstype}, give {give // MIB} MiB")
     if f"/dev/{pk}" != disk or fstype != "ntfs":
         raise InstallError(T("Не получилось сжать раздел Windows: {0} — не раздел NTFS на этом диске. Диск не тронут", p))
-    if give < FURROS_MIN:
+    if give < PUROS_MIN:
         raise InstallError(T("На диске меньше 20 ГБ свободного места: освободи место в Windows («Сжать том»)"))
     rc = subprocess.run(["ntfs-3g.probe", "--readwrite", p], capture_output=True).returncode
     out(f"ntfs-3g.probe {p}: {rc}")
@@ -287,7 +287,7 @@ def shrink_windows(disk, shrink):
     same = all(after.get(k) == old.get(k) for k in ("start", "type", "uuid", "name", "attrs"))
     if not same or int(after["size"]) * ss != new:
         raise InstallError(T("Раздел Windows изменился не так, как ожидалось — установка остановлена. Ничего не "
-                             "удаляй и напиши нам: журнал в /tmp/furros-install.log"))
+                             "удаляй и напиши нам: журнал в /tmp/puros-install.log"))
     # read-only: fails if the filesystem doesn't fit the partition
     run(["ntfsresize", "--force", "--info", p])
 
@@ -332,7 +332,7 @@ def is_live_medium(disk):
     rows = subprocess.run(["lsblk", "-lnpo", "PATH,FSTYPE,LABEL", disk], capture_output=True, text=True).stdout.splitlines()
     for row in rows:
         f = row.split(None, 2) + ["", ""]
-        if (src and f[0] == src) or f[2].strip() == "VTOYEFI" or (f[1] == "iso9660" and f[2].upper().startswith("FURROS")):
+        if (src and f[0] == src) or f[2].strip() == "VTOYEFI" or (f[1] == "iso9660" and f[2].upper().startswith("PUROS")):
             return True
     return False
 
@@ -368,7 +368,7 @@ def prepare_manual(plan):
     if is_live_medium(f"/dev/{rdisk}"):
         raise InstallError(T("Это флешка, с которой запущена PurOS: на неё ставить нельзя. Выбери другой диск"))
     # the same look at the EFI partition as next to Windows: room for the loaders
-    tmp = "/run/furros-esp-check"
+    tmp = "/run/puros-esp-check"
     run(f"mkdir -p {tmp} && mount -o ro -t vfat {esp} {tmp}")
     try:
         st = os.statvfs(tmp)
@@ -401,13 +401,13 @@ def partition(plan):
     run(f"wipefs -af {disk}")
     run(f"sgdisk --zap-all {disk}", check=False)
     if uefi:
-        layout = "label: gpt\nsize=1G, type=uefi, name=EFI\ntype=linux, name=FurrOS\n"
+        layout = "label: gpt\nsize=1G, type=uefi, name=EFI\ntype=linux, name=PurOS\n"
     else:
         # BIOS: Limine's stage 2 goes into the "BIOS boot" partition, its menu and the kernels onto a FAT partition
         # (Limine reads only FAT; USAGE.md "BIOS/GPT"). It gets the EFI type so the tools find it the same way
-        # (bootctl, furrboot-update) and the disk would also boot in UEFI mode later.
+        # (bootctl, purboot-update) and the disk would also boot in UEFI mode later.
         layout = ("label: gpt\nsize=1M, type=21686148-6449-6E6F-744E-656564454649, name=BIOS\n"
-                  "size=1G, type=uefi, name=FurrOS-boot\ntype=linux, name=FurrOS\n")
+                  "size=1G, type=uefi, name=PurOS-boot\ntype=linux, name=PurOS\n")
     # --wipe-partitions: old file system signatures inside the new partitions go too (sfdisk(8))
     try:
         run(["sfdisk", "--wipe", "always", "--wipe-partitions", "always", disk], input=layout)
@@ -459,7 +459,7 @@ def make_filesystems(plan, boot, root, esp):
         run(f"mkdir -p {MNT} && mount -t ext4 {target} {MNT}")
     if esp:
         if boot:
-            run(f"mkfs.ext4 -F -L FurrOS-boot {boot} && udevadm settle")
+            run(f"mkfs.ext4 -F -L PurOS-boot {boot} && udevadm settle")
             run(f"mount --mkdir -t ext4 {boot} {MNT}/boot")
         run(f"mount --mkdir -t vfat {esp} {MNT}/boot/efi")
     elif boot:
@@ -472,16 +472,16 @@ def make_filesystems(plan, boot, root, esp):
     plan["_target"] = target
 
 
-# choices that also get the PurOS kernel (from [furros], next to the stock one): PurOS itself, and Zen/LTS so
+# choices that also get the PurOS kernel (from [puros], next to the stock one): PurOS itself, and Zen/LTS so
 # that there are always spare kernels in the boot menu
-FURROS_KERNEL_WITH = ("linux-furros", "linux-zen", "linux-lts")
+PUROS_KERNEL_WITH = ("linux-puros", "linux-zen", "linux-lts")
 
 
 def packages_for(plan):
     de = catalog.desktop(plan["desktop"])
     pk = list(catalog.BASE_PACKAGES) + list(de["packages"])
     kernel = plan.get("kernel", "linux")
-    # zen / lts come next to the stock kernel, and the PurOS kernel is added from [furros] later (furros_kernel):
+    # zen / lts come next to the stock kernel, and the PurOS kernel is added from [puros] later (puros_kernel):
     # the chosen one is the default in the boot menu (KERNEL= in settings.conf), the others are the spares
     if kernel in ("linux-zen", "linux-lts"):
         pk.insert(pk.index("linux") + 1, kernel)
@@ -527,15 +527,15 @@ def wants_multilib(plan):
 
 
 def gpu_packages(plan):
-    """Graphics drivers for the cards in this machine (see src/drivers/furros_hw.py)."""
+    """Graphics drivers for the cards in this machine (see src/drivers/puros_hw.py)."""
     if DRY:
         return ["mesa"]
     kernel = plan.get("kernel", "linux")
-    furros = kernel in FURROS_KERNEL_WITH   # the PurOS kernel comes later: modules are built by dkms for it too
+    puros = kernel in PUROS_KERNEL_WITH   # the PurOS kernel comes later: modules are built by dkms for it too
     installed = ["linux"] + ([kernel] if kernel in ("linux-zen", "linux-lts") else [])
-    hw = furros_hw.for_kernels(furros_hw.plan(multilib=wants_multilib(plan)), installed, dkms=furros)
-    if furros and hw.get("repo_packages"):
-        hw["repo_packages"].insert(1, "linux-furros-headers")  # the legacy driver is built for both kernels
+    hw = puros_hw.for_kernels(puros_hw.plan(multilib=wants_multilib(plan)), installed, dkms=puros)
+    if puros and hw.get("repo_packages"):
+        hw["repo_packages"].insert(1, "linux-puros-headers")  # the legacy driver is built for both kernels
     plan["_gpu"] = hw
     for level, text, args in hw["notes"]:
         out(("✓ " if level == "ok" else "! ") + text.format(*args))
@@ -691,35 +691,35 @@ def free_super_space():
         run(["sed", "-i", r'/awful\.layout\.inc( *1)/ s/{ *modkey, *}, *"space"/{ modkey, "Mod1" }, "space"/', str(rc)])
 
 
-FURROS_PACKAGES = ["furros-branding", "furros-wallpapers", "furros-academy", "furros-drivers"]
+PUROS_PACKAGES = ["puros-branding", "puros-wallpapers", "puros-academy", "puros-drivers"]
 # Installed strictly from the local ISO copy (no external developer repository added to pacman.conf)
-FURROS_BOOT_PACKAGES = ["furrboot"]
+PUROS_BOOT_PACKAGES = ["purboot"]
 # Arch package -> local rebuild that replaces it (packages/<name>/PKGBUILD).
-FURROS_REPLACEMENTS = {"deepin-kwin": "furros-deepin-kwin"}
+PUROS_REPLACEMENTS = {"deepin-kwin": "puros-deepin-kwin"}
 
 
-def install_furros_repo(repo):
+def install_puros_repo(repo):
     """Installs bundled customization packages strictly from the local ISO copy without adding any remote developer repo."""
-    tmp = MNT / "var/tmp/furros-repo"  # not /tmp: arch-chroot mounts an empty tmpfs there
+    tmp = MNT / "var/tmp/puros-repo"  # not /tmp: arch-chroot mounts an empty tmpfs there
     run(f"mkdir -p {tmp} && cp {repo}/*.pkg.tar.zst {tmp}/")
-    pkgs = " ".join(f"$(ls /var/tmp/furros-repo/{p}-[0-9]*.pkg.tar.zst)" for p in FURROS_PACKAGES)
+    pkgs = " ".join(f"$(ls /var/tmp/puros-repo/{p}-[0-9]*.pkg.tar.zst)" for p in PUROS_PACKAGES)
     run(f"pacman -U --noconfirm --needed --overwrite '/etc/skel/*' --overwrite '/etc/xdg/*' --overwrite '/etc/dconf/*' {pkgs}", chroot=True)
-    for p in FURROS_BOOT_PACKAGES:
+    for p in PUROS_BOOT_PACKAGES:
         if DRY or list(repo.glob(f"{p}-[0-9]*.pkg.tar.zst")):
-            run(f"pacman -U --noconfirm --needed $(ls /var/tmp/furros-repo/{p}-[0-9]*.pkg.tar.zst)", chroot=True)
-    for arch_pkg, ours in FURROS_REPLACEMENTS.items():
+            run(f"pacman -U --noconfirm --needed $(ls /var/tmp/puros-repo/{p}-[0-9]*.pkg.tar.zst)", chroot=True)
+    for arch_pkg, ours in PUROS_REPLACEMENTS.items():
         if DRY or list(repo.glob(f"{ours}-[0-9]*.pkg.tar.zst")):
             run(f"if pacman -Qq {arch_pkg} 2>/dev/null | grep -qx {arch_pkg}; then pacman -Rdd --noconfirm {arch_pkg} && "
-                f"pacman -U --noconfirm $(ls /var/tmp/furros-repo/{ours}-[0-9]*.pkg.tar.zst); fi", chroot=True)
+                f"pacman -U --noconfirm $(ls /var/tmp/puros-repo/{ours}-[0-9]*.pkg.tar.zst); fi", chroot=True)
     run(f"rm -rf {tmp}")
 
 
-def copy_furros_files(plan):
+def copy_puros_files(plan):
     step("branding")
     progress(70, "Переношу оформление PurOS")
     repo = SHARE / "repo"
     if DRY or repo.exists():
-        install_furros_repo(repo)
+        install_puros_repo(repo)
         files = []
     else:  # an ISO without the repository: copy the files like before
         files = (SHARE / "files.list").read_text().split()
@@ -733,8 +733,8 @@ def copy_furros_files(plan):
             shutil.copytree(src, dst, symlinks=True, dirs_exist_ok=True)
         else:
             shutil.copy2(src, dst, follow_symlinks=False)
-    bg = "/usr/share/backgrounds/furros"
-    wp = plan.get("wallpaper", "furros-default.png")
+    bg = "/usr/share/backgrounds/puros"
+    wp = plan.get("wallpaper", "puros-default.png")
     video = plan.get("wallpaper_video")
     # animated wallpapers keep their still frame next to the video; it is used for the lock screen
     # and on desktops that can't play video. A static wallpaper (or a video that isn't there) uses the plain file,
@@ -744,21 +744,21 @@ def copy_furros_files(plan):
     still = f"{bg}/animated/{wp}" if video else f"{bg}/{wp}"
     run(f"ln -sf {still} {MNT}{bg}/current.png")
     de = catalog.desktop(plan["desktop"])
-    write("/etc/furros/settings.conf",
+    write("/etc/puros/settings.conf",
           f"DESKTOP={de['id']}\nWALLPAPER={bg}/current.png\n"
           f"WALLPAPER_VIDEO={bg + '/animated/' + video if video else ''}\n"
           f"ACADEMY_ON_FIRST_LOGIN={'1' if plan.get('academy', True) else '0'}\n"
           f"FASTFETCH={'1' if plan.get('fastfetch', True) else '0'}\nUI_LANG={plan.get('ui_lang', 'ru')}\n"
-          # the kernel picked in the installer: the default entry of the boot menu (furrboot-update)
+          # the kernel picked in the installer: the default entry of the boot menu (purboot-update)
           f"KERNEL={plan.get('kernel', 'linux')}\n")
     # desktop-specific dotfiles go to /etc/skel before the user is created
     skel = SHARE / "skel" / de["id"]
     if skel.exists() and not DRY:
         shutil.copytree(skel, MNT / "etc/skel", dirs_exist_ok=True)
     localize_skel(plan.get("ui_lang", "ru"))
-    run("/usr/local/bin/furros-brand", chroot=True)
+    run("/usr/local/bin/puros-brand", chroot=True)
     lang = plan.get("ui_lang", "ru")
-    run(f"cp {MNT}/usr/share/furros/fastfetch/config.{lang}.jsonc {MNT}/etc/xdg/fastfetch/config.jsonc", check=False)
+    run(f"cp {MNT}/usr/share/puros/fastfetch/config.{lang}.jsonc {MNT}/etc/xdg/fastfetch/config.jsonc", check=False)
 
 
 # the few words the shipped configs show on screen, in the language chosen in the installer (Russian in the files)
@@ -782,29 +782,29 @@ def localize_skel(lang):
         f.write_text(text, encoding="utf-8")
 
 
-def furros_kernel(plan):
-    """The PurOS kernel, from the online [furros] repository (too big for the ISO). Offline or failing: the stock
+def puros_kernel(plan):
+    """The PurOS kernel, from the online [puros] repository (too big for the ISO). Offline or failing: the stock
     kernel that is already installed simply stays the default."""
-    if plan.get("kernel") not in FURROS_KERNEL_WITH:
+    if plan.get("kernel") not in PUROS_KERNEL_WITH:
         return
     progress(71.5, "Ставлю ядро PurOS")
-    pkgs = ["linux-furros"]
+    pkgs = ["linux-puros"]
     if "nvidia-open-dkms" in ((plan.get("_gpu") or {}).get("packages") or []):
-        pkgs.append("linux-furros-headers")  # the dkms hook builds the NVIDIA module for it
+        pkgs.append("linux-puros-headers")  # the dkms hook builds the NVIDIA module for it
     try:
         run(["timeout", "1800", "pacman", "-S", "--needed", "--noconfirm", *pkgs], chroot=True, env={"LC_ALL": "C"})
-        plan["_furros_kernel"] = DRY or (MNT / "boot/vmlinuz-linux-furros").exists()
+        plan["_puros_kernel"] = DRY or (MNT / "boot/vmlinuz-linux-puros").exists()
     except InstallError:
-        plan["_furros_kernel"] = False
-    if not plan["_furros_kernel"]:
-        out("! linux-furros: not installed (offline?), the standard kernel stays the default")
+        plan["_puros_kernel"] = False
+    if not plan["_puros_kernel"]:
+        out("! linux-puros: not installed (offline?), the standard kernel stays the default")
 
 
 NVIDIA_MODULES = ["nvidia", "nvidia_modeset", "nvidia_uvm", "nvidia_drm"]
 
 
 def nvidia_legacy_driver(plan):
-    """GTX 750 .. 10xx: the proprietary 580xx driver from [furros] (furros_hw.plan sets repo_packages), now that the
+    """GTX 750 .. 10xx: the proprietary 580xx driver from [puros] (puros_hw.plan sets repo_packages), now that the
     repository is configured. On these cards nouveau often shows no picture at all. If anything fails the install
     goes on with nouveau: the driver packages are removed again, since nvidia-580xx-utils blacklists nouveau."""
     gpu = plan.get("_gpu") or {}
@@ -821,7 +821,7 @@ def nvidia_legacy_driver(plan):
     if built:
         gpu["early_kms"], gpu["drop_kms"] = NVIDIA_MODULES, True
         return
-    out("! NVIDIA 580: the driver could not be installed, keeping nouveau (later: furros-drivers --nvidia-legacy)")
+    out("! NVIDIA 580: the driver could not be installed, keeping nouveau (later: puros-drivers --nvidia-legacy)")
     installed = [p for p in pkgs if not p.endswith("-headers")
                  and subprocess.run(["arch-chroot", str(MNT), "pacman", "-Q", p], capture_output=True).returncode == 0]
     if installed:
@@ -888,12 +888,12 @@ def configure(plan):
           f'    Option "XkbOptions" "{toggle}"\nEndSection\n')
     write("/etc/xdg/kxkbrc", f"[Layout]\nLayoutList={kb}\n" + (f"VariantList={var}\n" if has_var else "") +
           f"Options={toggle}\nResetOldOptions=true\nUse=true\n")
-    write("/etc/furros/keyboard.conf", f"LAYOUTS={kb}\nVARIANTS={var}\nTOGGLE={toggle}\n")
+    write("/etc/puros/keyboard.conf", f"LAYOUTS={kb}\nVARIANTS={var}\nTOGGLE={toggle}\n")
     # wayland compositors don't read xorg.conf.d: give them the layouts directly
     # Hyprland 0.57+ only reads Lua (hyprland.lua requires this file)
-    write("/etc/skel/.config/furros/keyboard-hypr.lua",
+    write("/etc/skel/.config/puros/keyboard-hypr.lua",
           f'hl.config({{ input = {{ kb_layout = "{kb}", kb_variant = "{var}", kb_options = "{toggle}" }} }})\n')
-    write("/etc/skel/.config/furros/keyboard-sway.conf",
+    write("/etc/skel/.config/puros/keyboard-sway.conf",
           f'input type:keyboard {{\n    xkb_layout "{kb}"\n' + (f'    xkb_variant "{var}"\n' if has_var else "") +
           f'    xkb_options "{toggle}"\n}}\n')
     niri = MNT / "etc/skel/.config/niri/config.kdl"
@@ -904,19 +904,19 @@ def configure(plan):
                           f's/^\\( *\\)options "grp:alt_shift_toggle"/\\1options "{toggle}"/', str(niri)])
     # Qtile's keyboard widget: "layout variant" entries, comma separated
     qtile_kbs = ",".join(f"{l} {v}".strip() for l, v in zip(base, var.split(",")))
-    run(f"printf 'export FURROS_LAYOUTS=\"%s\"\nexport FURROS_KBS=\"%s\"\n' {shlex.quote(' '.join(base))} "
-        f"{shlex.quote(qtile_kbs)} > {MNT}/etc/profile.d/furros-keyboard.sh")
+    run(f"printf 'export PUROS_LAYOUTS=\"%s\"\nexport PUROS_KBS=\"%s\"\n' {shlex.quote(' '.join(base))} "
+        f"{shlex.quote(qtile_kbs)} > {MNT}/etc/profile.d/puros-keyboard.sh")
     if plan["desktop"] == "awesome":
         rc = MNT / "etc/skel/.config/awesome/rc.lua"
         run(f"cp {MNT}/etc/xdg/awesome/rc.lua {rc}")
         run(["sed", "-i",
-             's|beautiful.init(.*)|beautiful.init(os.getenv("HOME") .. "/.config/awesome/furros-theme.lua")|; '
+             's|beautiful.init(.*)|beautiful.init(os.getenv("HOME") .. "/.config/awesome/puros-theme.lua")|; '
              's|terminal = "xterm"|terminal = "alacritty"|', str(rc)])
-        run(f"printf '\\nawful.spawn.once(\"furros-firstrun\")\\nawful.spawn.once(\"furros-picom\")\\n"
+        run(f"printf '\\nawful.spawn.once(\"puros-firstrun\")\\nawful.spawn.once(\"puros-picom\")\\n"
             f"awful.spawn.once(\"nm-applet\")\\n"
             f"awful.spawn.once(\"/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1\")\\n"
-            f"awful.spawn.once(\"furros-wallpaper\")\\n"
-            f"pcall(dofile, os.getenv(\"HOME\") .. \"/.config/awesome/furros-keys.lua\")\\n' >> {rc}")
+            f"awful.spawn.once(\"puros-wallpaper\")\\n"
+            f"pcall(dofile, os.getenv(\"HOME\") .. \"/.config/awesome/puros-keys.lua\")\\n' >> {rc}")
     input_method(plan, catalog.system_language(loc)[3], layouts)
     if toggle == "grp:win_space_toggle":
         free_super_space()
@@ -926,30 +926,30 @@ def configure(plan):
 
     # everyday responsiveness (the same knobs Fedora and CachyOS ship)
     # - small dirty-page limits: copying to a slow USB stick no longer freezes the whole desktop
-    write("/etc/sysctl.d/80-furros-desktop.conf",
+    write("/etc/sysctl.d/80-puros-desktop.conf",
           "vm.dirty_bytes = 268435456\nvm.dirty_background_bytes = 67108864\n")
     # - BFQ keeps a spinning disk responsive under load; SSD/NVMe keep the kernel default
-    write("/etc/udev/rules.d/60-furros-ioscheduler.rules",
+    write("/etc/udev/rules.d/60-puros-ioscheduler.rules",
           'ACTION=="add|change", KERNEL=="sd[a-z]*|mmcblk[0-9]*", ATTR{queue/rotational}=="1", '
           'ATTR{queue/scheduler}="bfq"\n')
     # - hardening from the Lynis audit that costs a desktop nothing (Ubuntu/Fedora do the same):
     #   rare network protocols with a history of kernel holes are never loaded,
     #   ICMP redirects and source routing are ignored (route spoofing on foreign Wi-Fi), kernel addresses hidden
-    write("/etc/modprobe.d/80-furros-hardening.conf",
+    write("/etc/modprobe.d/80-puros-hardening.conf",
           "".join(f"install {m} /bin/false\n" for m in ("dccp", "sctp", "rds", "tipc")))
-    write("/etc/sysctl.d/80-furros-hardening.conf",
+    write("/etc/sysctl.d/80-puros-hardening.conf",
           "kernel.kptr_restrict = 2\n"
           "net.ipv4.conf.all.accept_redirects = 0\nnet.ipv4.conf.default.accept_redirects = 0\n"
           "net.ipv6.conf.all.accept_redirects = 0\nnet.ipv6.conf.default.accept_redirects = 0\n"
           "net.ipv4.conf.all.send_redirects = 0\nnet.ipv4.conf.default.send_redirects = 0\n"
           "net.ipv4.conf.all.accept_source_route = 0\nnet.ipv6.conf.all.accept_source_route = 0\n")
     # - the journal never eats more than 200 MB of disk
-    write("/etc/systemd/journald.conf.d/80-furros.conf", "[Journal]\nSystemMaxUse=200M\n")
+    write("/etc/systemd/journald.conf.d/80-puros.conf", "[Journal]\nSystemMaxUse=200M\n")
     # - systemd-oomd: when memory runs out, close the runaway app instead of freezing the whole system
     #   (Fedora's defaults: memory pressure in the user session, swap almost full system-wide)
-    write("/etc/systemd/system/user@.service.d/80-furros-oomd.conf",
+    write("/etc/systemd/system/user@.service.d/80-puros-oomd.conf",
           "[Service]\nManagedOOMMemoryPressure=kill\nManagedOOMMemoryPressureLimit=50%\n")
-    write("/etc/systemd/system/-.slice.d/80-furros-oomd.conf", "[Slice]\nManagedOOMSwap=kill\n")
+    write("/etc/systemd/system/-.slice.d/80-puros-oomd.conf", "[Slice]\nManagedOOMSwap=kill\n")
 
     # swap & zero-drain laptop hibernation
     swap = plan.get("swap", "zram")
@@ -957,7 +957,7 @@ def configure(plan):
     if swap in ("zram", "hibernate") or (hib and swap == "zram"):
         write("/etc/systemd/zram-generator.conf",
               "[zram0]\nzram-size = min(ram / 2, 8192)\ncompression-algorithm = zstd\nswap-priority = 100\n")
-        write("/etc/sysctl.d/80-furros-zram.conf",
+        write("/etc/sysctl.d/80-puros-zram.conf",
               "vm.swappiness = 180\nvm.watermark_boost_factor = 0\nvm.watermark_scale_factor = 125\nvm.page-cluster = 0\n")
     if hib or swap == "file":
         if hib:
@@ -999,19 +999,19 @@ def configure(plan):
     if "laptop-sleep" in plan.get("apps", []) or hib:
         # Windows-like zero-drain sleep: instant RAM suspend on lid close when on battery, automatically transitioning
         # to full disk hibernation (0.0 W power draw) after 60 minutes or at 5% critical battery.
-        write("/etc/systemd/sleep.conf.d/80-furros-sleep.conf",
+        write("/etc/systemd/sleep.conf.d/80-puros-sleep.conf",
               "[Sleep]\nAllowSuspend=yes\nAllowHibernation=yes\nAllowSuspendThenHibernate=yes\nHibernateDelaySec=60min\n")
-        write("/etc/systemd/logind.conf.d/80-furros-lid.conf",
+        write("/etc/systemd/logind.conf.d/80-puros-lid.conf",
               "[Login]\nHandleLidSwitch=suspend-then-hibernate\nHandleLidSwitchExternalPower=suspend\n"
               "HandleLidSwitchDocked=ignore\n")
-        write("/etc/udev/rules.d/81-furros-powersave.rules",
+        write("/etc/udev/rules.d/81-puros-powersave.rules",
               'ACTION=="add", SUBSYSTEM=="pci", ATTR{power/control}="auto"\n'
               'SUBSYSTEM=="power_supply", ENV{POWER_SUPPLY_ONLINE}=="0", '
               'RUN+="/bin/sh -c \'for i in /sys/bus/pci/devices/*/power/control; do echo auto > $i 2>/dev/null || true; done\'"\n')
-        write("/etc/modprobe.d/80-furros-audio-powersave.conf", "options snd_hda_intel power_save=1\n")
+        write("/etc/modprobe.d/80-puros-audio-powersave.conf", "options snd_hda_intel power_save=1\n")
         write("/etc/NetworkManager/conf.d/80-wifi-powersave.conf", "[connection]\nwifi.powersave = 3\n")
 
-    progress(77, "Собираю initramfs с заставкой Лапы")
+    progress(77, "Собираю initramfs с заставкой PurOS")
     hooks = ["base", "systemd", "plymouth", "autodetect", "microcode", "modconf", "kms", "keyboard",
              "sd-vconsole", "block"]
     gpu = plan.get("_gpu") or {}
@@ -1021,10 +1021,10 @@ def configure(plan):
         write(f"/etc/modprobe.d/{name}", text)  # before mkinitcpio: the modconf hook copies them in
     if gpu.get("early_kms"):
         # proprietary NVIDIA: load it from the initramfs so the boot splash and the login screen work
-        write("/etc/mkinitcpio.conf.d/furros-nvidia.conf", f"MODULES=({' '.join(gpu['early_kms'])})\n")
+        write("/etc/mkinitcpio.conf.d/puros-nvidia.conf", f"MODULES=({' '.join(gpu['early_kms'])})\n")
         # sleep/resume: the classic "black screen after waking up" on NVIDIA. The Arch wiki fix: keep the video memory
         # across suspend and run NVIDIA's own suspend/hibernate/resume helpers (harmless if the package enabled them)
-        write("/etc/modprobe.d/80-furros-nvidia-sleep.conf", "options nvidia NVreg_PreserveVideoMemoryAllocations=1\n")
+        write("/etc/modprobe.d/80-puros-nvidia-sleep.conf", "options nvidia NVreg_PreserveVideoMemoryAllocations=1\n")
         for unit in ("nvidia-suspend", "nvidia-hibernate", "nvidia-resume"):
             run(["systemctl", "enable", f"{unit}.service"], chroot=True, check=False)
     if plan.get("encrypt"):
@@ -1034,7 +1034,7 @@ def configure(plan):
         # snapshots are read-only: boot them with a writable overlay (see SD_VOLATILE_HOOK)
         write("/etc/initcpio/install/sd-volatile", SD_VOLATILE_HOOK, 0o644)
         hooks.append("sd-volatile")
-    write("/etc/mkinitcpio.conf.d/furros.conf", f"HOOKS=({' '.join(hooks)})\n")
+    write("/etc/mkinitcpio.conf.d/puros.conf", f"HOOKS=({' '.join(hooks)})\n")
     run(["mkinitcpio", "-P"], chroot=True)
 
 
@@ -1069,17 +1069,19 @@ def users(plan):
         run(["passwd", "-l", "root"], chroot=True)
     else:
         run(["chpasswd"], input=f"root:{plan['password']}\n", chroot=True)
-    # account picture: the PurOS mascot (AccountsService for SDDM/GDM and the settings, ~/.face.icon for the rest)
-    avatar = "/usr/share/furros/avatars/furros-lapa.png"
+    # account picture: monochrome PurOS paw
+    avatar = "/usr/share/puros/avatars/puros-paw.png"
     if DRY or (MNT / avatar.lstrip("/")).exists():
         run(f"install -Dm644 {MNT}{avatar} {MNT}/var/lib/AccountsService/icons/{u}", check=False)
         write(f"/var/lib/AccountsService/users/{u}", f"[User]\nIcon=/var/lib/AccountsService/icons/{u}\n")
         run(["install", "-Dm644", "-o", u, "-g", u, avatar, f"/home/{u}/.face.icon"], chroot=True, check=False)
         # SDDM (sddm.conf(5)): FacesDir holds <user>.face.icon; ~/.face.icon is behind the 700 home directory
         run(f"install -Dm644 {MNT}{avatar} {MNT}/usr/share/sddm/faces/{u}.face.icon", check=False)
-    write("/etc/sudoers.d/10-furros", "%wheel ALL=(ALL:ALL) ALL\nDefaults pwfeedback\nDefaults insults\n", 0o440)
+    write("/etc/sudoers.d/10-puros",
+          '%wheel ALL=(ALL:ALL) ALL\nDefaults pwfeedback\nDefaults passprompt="🐾 Хороший мальчик, введи пароль для [sudo]: "\n',
+          0o440)
     # temporary passwordless sudo for AUR builds during install
-    write("/etc/sudoers.d/99-furros-install", f"{u} ALL=(ALL:ALL) NOPASSWD: ALL\n", 0o440)
+    write("/etc/sudoers.d/99-puros-install", f"{u} ALL=(ALL:ALL) NOPASSWD: ALL\n", 0o440)
     run(["sudo", "-u", u, "xdg-user-dirs-update"], chroot=True, check=False)
 
 
@@ -1092,7 +1094,7 @@ def input_method(plan, im, layouts):
     if im not in catalog.INPUT_METHODS:
         return
     de = catalog.desktop(plan["desktop"])
-    if de["id"] == "console":
+    if de["dm"] is None:
         return
     if de["id"] == "gnome":
         engine = catalog.INPUT_METHODS[im]["ibus"][1]
@@ -1101,7 +1103,7 @@ def input_method(plan, im, layouts):
         src.append(f"('ibus', '{engine}')")
         if not (MNT / "etc/dconf/profile/user").exists():
             write("/etc/dconf/profile/user", "user-db:user\nsystem-db:local\n")
-        write("/etc/dconf/db/local.d/20-furros-input-sources",
+        write("/etc/dconf/db/local.d/20-puros-input-sources",
               f"[org/gnome/desktop/input-sources]\nsources=[{', '.join(src)}]\n")
         return   # desktop_setup() runs `dconf update` for GNOME
     env = ["XMODIFIERS=@im=fcitx"]
@@ -1115,15 +1117,15 @@ def input_method(plan, im, layouts):
     run(f"printf '%s\n' {' '.join(shlex.quote(e) for e in env)} >> {MNT}/etc/environment")
     # the full desktops start it through /etc/xdg/autostart (fcitx5 ships that file); tiling ones don't read it
     start = {
-        "sway": (".config/furros/keyboard-sway.conf", "exec fcitx5 -d --replace"),
-        "hyprland": (".config/furros/keyboard-hypr.lua",
+        "sway": (".config/puros/keyboard-sway.conf", "exec fcitx5 -d --replace"),
+        "hyprland": (".config/puros/keyboard-hypr.lua",
                      'hl.on("hyprland.start", function() hl.exec_cmd("fcitx5 -d --replace") end)'),
         "niri": (".config/niri/config.kdl", 'spawn-at-startup "fcitx5" "-d" "--replace"'),
         "i3": (".config/i3/config", "exec --no-startup-id fcitx5 -d --replace"),
         "bspwm": (".config/bspwm/bspwmrc", "fcitx5 -d --replace &"),
         "awesome": (".config/awesome/rc.lua", 'awful.spawn.once("fcitx5 -d --replace")'),
         "qtile": (".config/qtile/config.py",
-                  "@hook.subscribe.startup_once\ndef furros_input_method():\n"
+                  "@hook.subscribe.startup_once\ndef puros_input_method():\n"
                   "    subprocess.Popen(\"fcitx5 -d --replace\", shell=True)"),
     }.get(de["id"])
     if start:
@@ -1182,33 +1184,33 @@ def desktop_setup(plan):
     if virt and de["id"] in ("hyprland", "niri", "sway"):
         # VirtualBox/VMware GPUs can't hand EGL buffers to wlroots-style compositors: render apps in software.
         # Decided at every login, not here (the live system runs with nomodeset and can't see the virtual GPU):
-        # QEMU / GNOME Boxes with virgl 3D keep the GPU (usr/lib/systemd/user-environment-generators/60-furros-vm-graphics)
-        write("/etc/furros/vm-software-gl", f"{virt}\n")
+        # QEMU / GNOME Boxes with virgl 3D keep the GPU (usr/lib/systemd/user-environment-generators/60-puros-vm-graphics)
+        write("/etc/puros/vm-software-gl", f"{virt}\n")
 
     if de["id"] in catalog.VIDEO_DESKTOPS:      # see packages(): the player goes in even without a live wallpaper
         # AUR-only pieces, prebuilt and shipped on the ISO: the Plasma video wallpaper plugin (GPLv2)
         # for KDE, mpvpaper (GPLv3) for Hyprland/Sway/Niri, xwinwrap for the X11 tilers (i3/bspwm/Awesome/Qtile)
         stem = ("plasma6-wallpapers-smart-video-wallpaper-reborn" if de["id"] == "kde"
                 else "xwinwrap-git" if de["id"] in catalog.X11_VIDEO_DESKTOPS else "mpvpaper")
-        pkgs = sorted(Path("/usr/share/furros/pkgs").glob(f"{stem}-[0-9]*.pkg.tar.zst"))
+        pkgs = sorted(Path("/usr/share/puros/pkgs").glob(f"{stem}-[0-9]*.pkg.tar.zst"))
         if pkgs or DRY:
             name = pkgs[-1].name if pkgs else "plugin.pkg.tar.zst"
             # not /tmp: arch-chroot mounts an empty tmpfs there
-            run(f"cp /usr/share/furros/pkgs/{name} {MNT}/var/tmp/", check=False)
+            run(f"cp /usr/share/puros/pkgs/{name} {MNT}/var/tmp/", check=False)
             run(["pacman", "-U", "--noconfirm", "--needed", f"/var/tmp/{name}"], chroot=True, check=False)
             run(f"rm -f {MNT}/var/tmp/{name}", check=False)
-        # the player must really be there: without it furros-wallpaper falls back to the still frame and the
+        # the player must really be there: without it puros-wallpaper falls back to the still frame and the
         # chosen live wallpaper never moves (tester report 19.11: i3/bspwm/Awesome/Qtile had no xwinwrap).
-        # Second chance from [furros], which carries the same packages
+        # Second chance from [puros], which carries the same packages
         if not DRY and run(f"pacman -Qq {stem} >/dev/null 2>&1 && echo ok", chroot=True, check=False).splitlines()[-1:] != ["ok"]:
-            out(f"!! {stem} is not installed after pacman -U, trying the [furros] repository")
+            out(f"!! {stem} is not installed after pacman -U, trying the [puros] repository")
             run(["pacman", "-S", "--noconfirm", "--needed", stem], chroot=True, check=False)
 
     u = plan["username"]
     if de["dm"] == "sddm":
         auto = f"[Autologin]\nUser={u}\nSession={de['session']}\n\n" if plan.get("autologin") else ""
-        write("/etc/sddm.conf.d/furros.conf",
-              f"{auto}[Theme]\nCurrent=furros\nCursorTheme=FurrOS\nCursorSize=24\n\n[General]\nNumlock=on\n")
+        write("/etc/sddm.conf.d/puros.conf",
+              f"{auto}[Theme]\nCurrent=puros\nCursorTheme=PurOS\nCursorSize=24\n\n[General]\nNumlock=on\n")
         # preselect the right session on the login screen: SDDM lists Wayland sessions first, so Xfce got
         # "Xfce (Wayland)" (no compositor installed -> black screen after typing the password)
         dirs = ["xsessions", "wayland-sessions"] if de.get("x11") else ["wayland-sessions", "xsessions"]
@@ -1254,6 +1256,31 @@ def extras(plan):
         progress(88, "Подключаю Flathub")
         run(["flatpak", "remote-add", "--if-not-exists", "flathub", "https://dl.flathub.org/repo/flathub.flatpakrepo"],
             chroot=True, check=False)
+    if "vpn" in apps:
+        progress(88, "Настраиваю Happ VPN и туннель tun0")
+        for direction in ("in", "out"):
+            run(["ufw", "allow", direction, "on", "tun0"], chroot=True, check=False)
+        happ_pkgs = sorted(Path("/usr/share/puros/pkgs").glob("Happ*.pkg.tar.zst"))
+        if happ_pkgs:
+            hp = happ_pkgs[-1].name
+            run(f"cp /usr/share/puros/pkgs/{hp} {MNT}/var/tmp/", check=False)
+            run(["pacman", "-U", "--noconfirm", "--needed", f"/var/tmp/{hp}"], chroot=True, check=False)
+            run(f"rm -f {MNT}/var/tmp/{hp}", check=False)
+    if "antigravity" in apps:
+        progress(88, "Устанавливаю Google Antigravity")
+        agy_pkgs = sorted(Path("/usr/share/puros/pkgs").glob("antigravity*.pkg.tar.zst"))
+        if agy_pkgs:
+            ap = agy_pkgs[-1].name
+            run(f"cp /usr/share/puros/pkgs/{ap} {MNT}/var/tmp/", check=False)
+            run(["pacman", "-U", "--noconfirm", "--needed", f"/var/tmp/{ap}"], chroot=True, check=False)
+            run(f"rm -f {MNT}/var/tmp/{ap}", check=False)
+        else:
+            run(["sudo", "-u", u, "bash", "-c",
+                 "if command -v yay >/dev/null 2>&1; then "
+                 "yay -S --needed --noconfirm antigravity || yay -S --needed --noconfirm antigravity-ide; "
+                 "else "
+                 "cd /tmp && rm -rf antigravity && git clone --depth 1 https://aur.archlinux.org/antigravity.git && "
+                 "cd antigravity && makepkg -si --noconfirm; fi"], chroot=True, check=False)
     if "gaming" in apps:
         progress(88, "Включаю игровой режим")
         # GameMode may raise game priority only for members of its group
@@ -1261,23 +1288,23 @@ def extras(plan):
         # while a game runs: higher CPU priority, best I/O priority, no screensaver
         write("/etc/gamemode.ini", "[general]\nrenice=10\nsoftrealtime=auto\nioprio=0\ninhibit_screensaver=1\n")
         # split-lock "mitigation" makes some games stutter badly; it protects nothing on a home PC
-        write("/etc/sysctl.d/80-furros-gaming.conf", "kernel.split_lock_mitigate = 0\n")
+        write("/etc/sysctl.d/80-puros-gaming.conf", "kernel.split_lock_mitigate = 0\n")
         # not in the Arch repos (AUR only): Windows programs, Epic/GOG games and Proton versions from Flathub
         progress(89, "Ставлю Bottles, Heroic и ProtonPlus из Flathub")
         run(["flatpak", "install", "-y", "--noninteractive", "--system", "flathub", "com.usebottles.bottles",
              "com.heroicgameslauncher.hgl", "com.vysp3r.ProtonPlus"], chroot=True, check=False)
-        # MangoHud overlay in PurOS colours, right Shift+F12 shows/hides it
+        # MangoHud overlay in PurOS monochrome colours, right Shift+F12 shows/hides it
         write(f"/home/{u}/.config/MangoHud/MangoHud.conf",
               "legacy_layout=false\nfps\nframetime\ncpu_stats\ncpu_temp\ngpu_stats\ngpu_temp\nram\nvram\n"
-              "position=top-left\nround_corners=8\nbackground_alpha=0.6\nbackground_color=1E1418\n"
-              "text_color=FFF4EC\ngpu_color=7FF0F0\ncpu_color=FF8CBE\nfps_color_change\n"
+              "position=top-left\nround_corners=8\nbackground_alpha=0.7\nbackground_color=0C0C0C\n"
+              "text_color=F5F5F5\ngpu_color=FFFFFF\ncpu_color=B8B8B8\nfps_color_change\n"
               "toggle_hud=Shift_R+F12\n")
         run(["chown", "-R", f"{u}:{u}", f"/home/{u}/.config/MangoHud"], chroot=True, check=False)
         # ntsync: Wine/Proton use the kernel's NT sync primitives when the device exists (fewer stutters)
-        write("/etc/modules-load.d/furros-ntsync.conf", "ntsync\n")
-        write("/etc/udev/rules.d/80-furros-ntsync.rules", 'KERNEL=="ntsync", MODE="0666"\n')
+        write("/etc/modules-load.d/puros-ntsync.conf", "ntsync\n")
+        write("/etc/udev/rules.d/80-puros-ntsync.rules", 'KERNEL=="ntsync", MODE="0666"\n')
         # bigger shader caches: shaders compiled once stay compiled, so less stutter on the next launch
-        write("/etc/environment.d/80-furros-gaming.conf",
+        write("/etc/environment.d/80-puros-gaming.conf",
               "MESA_SHADER_CACHE_MAX_SIZE=12G\n__GL_SHADER_DISK_CACHE_SIZE=12000000000\n"
               "__GL_SHADER_DISK_CACHE_SKIP_CLEANUP=1\n")
     if "snapshots" in apps and plan.get("filesystem") == "btrfs":
@@ -1290,7 +1317,7 @@ def extras(plan):
         run(["snapper", "--no-dbus", "-c", "root", "set-config", "TIMELINE_LIMIT_HOURLY=5", "TIMELINE_LIMIT_DAILY=7",
              "TIMELINE_LIMIT_WEEKLY=2", "TIMELINE_LIMIT_MONTHLY=0", "TIMELINE_LIMIT_YEARLY=0", "NUMBER_LIMIT=10",
              "NUMBER_LIMIT_IMPORTANT=5", "ALLOW_GROUPS=wheel", "SYNC_ACL=yes"], chroot=True, check=False)
-        # grub-btrfsd keeps GRUB's snapshot menu current; BIOS PCs boot Limine, whose menu furrboot-update writes
+        # grub-btrfsd keeps GRUB's snapshot menu current; BIOS PCs boot Limine, whose menu purboot-update writes
         units = ["snapper-timeline.timer", "snapper-cleanup.timer"] + (["grub-btrfsd.service"] if is_uefi() or DRY else [])
         run(["systemctl", "enable", *units], chroot=True, check=False)
         # snapshots show up in the boot menu under a PurOS submenu
@@ -1301,10 +1328,10 @@ def extras(plan):
         # remount-fs can't remount the overlay root and would mark every snapshot boot "degraded"
         if not DRY:
             with open(f"{MNT}/etc/default/grub-btrfs/config", "a") as f:
-                f.write('\n# FurrOS\nGRUB_BTRFS_SNAPSHOT_KERNEL_PARAMETERS='
+                f.write('\n# PurOS\nGRUB_BTRFS_SNAPSHOT_KERNEL_PARAMETERS='
                         '"systemd.volatile=overlay systemd.mask=systemd-remount-fs.service"\n'
                         'GRUB_BTRFS_TITLE_FORMAT=("date" "type" "description")\n')
-    run(f"rm -f {MNT}/etc/sudoers.d/99-furros-install")
+    run(f"rm -f {MNT}/etc/sudoers.d/99-puros-install")
 
 
 def bootloader(plan):
@@ -1328,17 +1355,17 @@ def bootloader(plan):
         'GRUB_GFXMODE=auto\nGRUB_GFXPAYLOAD_LINUX=keep\nGRUB_DISABLE_RECOVERY=true\nGRUB_DISABLE_OS_PROBER=false\n'
         # no "UiApp / VBOX HARDDISK / PurOS (EFI BootNext)" entries: they pushed the snapshots out of sight
         'GRUB_DISABLE_BOOTNEXT=true\n'
-        'GRUB_THEME="/boot/grub/themes/furros/theme.txt"\n'
+        'GRUB_THEME="/boot/grub/themes/puros/theme.txt"\n'
     )
     chosen = plan.get("kernel", "linux")
     if chosen in ("linux-zen", "linux-lts"):
         # the chosen kernel first; the stock and PurOS kernels stay under "Advanced options" as the spares
         defaults += f'GRUB_TOP_LEVEL="/boot/vmlinuz-{chosen}"\n'
-    elif chosen == "linux-furros" and plan.get("_furros_kernel"):
+    elif chosen == "linux-puros" and plan.get("_puros_kernel"):
         # two kernels: ours first; the standard one stays under "Advanced options" as the spare
-        defaults += 'GRUB_TOP_LEVEL="/boot/vmlinuz-linux-furros"\n'
+        defaults += 'GRUB_TOP_LEVEL="/boot/vmlinuz-linux-puros"\n'
     # the theme must sit next to the kernel on the unencrypted /boot, not on the (maybe encrypted) root
-    run(f"mkdir -p {MNT}/boot/grub/themes && cp -r {MNT}/usr/share/grub/themes/furros {MNT}/boot/grub/themes/")
+    run(f"mkdir -p {MNT}/boot/grub/themes && cp -r {MNT}/usr/share/grub/themes/puros {MNT}/boot/grub/themes/")
     write("/etc/default/grub", defaults)
     if shared_esp(plan):
         # the shared EFI partition: our own PurOS entry only, Windows' files and fallback loader stay as they are;
@@ -1356,7 +1383,7 @@ def bootloader(plan):
         run(["grub-install", "--target=x86_64-efi", f"--efi-directory={efi}", "--bootloader-id=PurOS"], chroot=True)
         # also install to the fallback path so picky firmware (and VirtualBox) always finds it
         run(["grub-install", "--target=x86_64-efi", f"--efi-directory={efi}", "--removable"], chroot=True, check=False)
-    # the kernel command line FurrBoot and Limine use (furrboot-update reads /etc/kernel/cmdline; the root
+    # the kernel command line PurBoot and Limine use (purboot-update reads /etc/kernel/cmdline; the root
     # subvolume it adds itself from fstab). The same parameters GRUB gets from /etc/default/grub.
     if plan.get("encrypt"):
         kcmd = f"{linux} rw {cmd}"
@@ -1367,12 +1394,12 @@ def bootloader(plan):
     write("/etc/kernel/cmdline", kcmd + "\n")
     bios = not is_uefi() and not DRY
     if bios:
-        # PCs without UEFI: Limine in PurOS colours (FurrBoot is a UEFI program). GRUB isn't installed there.
+        # PCs without UEFI: Limine in PurOS colours (PurBoot is a UEFI program). GRUB isn't installed there.
         progress(92, "Ставлю загрузчик Limine с темой PurOS")
         esp = "/boot/efi" if boot_in_root(plan) else "/boot"
-        run(["furrboot-install", "--bios", plan["disk"], "--esp", esp], chroot=True)
+        run(["purboot-install", "--bios", plan["disk"], "--esp", esp], chroot=True)
     else:
-        run(f"chmod 755 {MNT}/etc/grub.d/11_furros_safe_graphics {MNT}/etc/grub.d/45_furros_power 2>/dev/null; true", check=False)
+        run(f"chmod 755 {MNT}/etc/grub.d/11_puros_safe_graphics {MNT}/etc/grub.d/45_puros_power 2>/dev/null; true", check=False)
         run(["grub-mkconfig", "-o", "/boot/grub/grub.cfg"], chroot=True)
     if snapshots_on(plan):
         # the "fresh install" snapshot comes last: with /boot inside the root it must already hold GRUB and its
@@ -1383,44 +1410,44 @@ def bootloader(plan):
         if not bios:
             run(["grub-mkconfig", "-o", "/boot/grub/grub.cfg"], chroot=True)  # list the new snapshot in the menu
     if bios:
-        run(["furrboot-update"], chroot=True, check=False)  # the new snapshot into Limine's menu
+        run(["purboot-update"], chroot=True, check=False)  # the new snapshot into Limine's menu
     else:
-        furrboot(plan)
+        purboot(plan)
 
 
-def furrboot(plan):
-    """UEFI: FurrBoot, the PurOS boot menu, becomes the first boot entry; GRUB stays as the way back (its own
+def purboot(plan):
+    """UEFI: PurBoot, the PurOS boot menu, becomes the first boot entry; GRUB stays as the way back (its own
     "PurOS" firmware entry and, on a whole disk, the fallback path \\EFI\\BOOT\\BOOTX64.EFI). Kernels are read
     from the PurOS partition itself (Btrfs driver) or straight from a FAT /boot. Not used when /boot is a
     separate ext4 partition next to Windows (encrypted dual boot): the shared EFI partition has no room for
     kernel copies, so GRUB stays there."""
-    if not DRY and not (MNT / "usr/bin/furrboot-install").exists():
-        out("! furrboot: package not installed, GRUB stays the boot menu")
+    if not DRY and not (MNT / "usr/bin/purboot-install").exists():
+        out("! purboot: package not installed, GRUB stays the boot menu")
         return
     if plan.get("mode") == "alongside" and not boot_in_root(plan):
-        out("furrboot: /boot is a separate ext4 partition next to Windows, GRUB stays the boot menu")
+        out("purboot: /boot is a separate ext4 partition next to Windows, GRUB stays the boot menu")
         return
     if plan.get("mode") == "manual" and plan.get("filesystem") != "btrfs":
-        # FurrBoot reads kernels from Btrfs or FAT only; on an ext4 root GRUB stays the boot menu
-        out("furrboot: own partitions with an ext4 root, GRUB stays the boot menu")
+        # PurBoot reads kernels from Btrfs or FAT only; on an ext4 root GRUB stays the boot menu
+        out("purboot: own partitions with an ext4 root, GRUB stays the boot menu")
         return
-    progress(96, "Ставлю загрузчик FurrBoot")
+    progress(96, "Ставлю загрузчик PurBoot")
     esp = "/boot/efi" if (shared_esp(plan) or boot_in_root(plan)) else "/boot"
-    # first the files and the menu, without a firmware entry: only a FurrBoot that has a menu becomes the default
+    # first the files and the menu, without a firmware entry: only a PurBoot that has a menu becomes the default
     try:
-        run(["furrboot-install", "--esp", esp, "--no-nvram"], chroot=True)
-        entries = DRY or any((MNT / esp.lstrip("/") / "loader/entries").glob("furros*.conf"))
+        run(["purboot-install", "--esp", esp, "--no-nvram"], chroot=True)
+        entries = DRY or any((MNT / esp.lstrip("/") / "loader/entries").glob("puros*.conf"))
         if not entries:
-            raise InstallError("furrboot: no menu entries were written")
-        run(["furrboot-install", "--esp", esp], chroot=True)
+            raise InstallError("purboot: no menu entries were written")
+        run(["purboot-install", "--esp", esp], chroot=True)
     except InstallError as e:
-        out(f"! furrboot: {e}; GRUB stays the boot menu")
+        out(f"! purboot: {e}; GRUB stays the boot menu")
 
 
 def finish(plan):
     step("finish")
     progress(98, "Убираю за собой")
-    run(f"cp /tmp/furros-install.log {MNT}/var/log/furros-install.log", check=False)
+    run(f"cp /tmp/puros-install.log {MNT}/var/log/puros-install.log", check=False)
     run("sync")
     run(f"gpgconf --homedir {MNT}/etc/pacman.d/gnupg --kill all 2>/dev/null; fuser -km {MNT} 2>/dev/null; true",
         check=False)
@@ -1430,7 +1457,7 @@ def finish(plan):
     progress(100, "Готово! Гав!")
 
 
-STEPS = [prepare, partition, install_packages, copy_furros_files, furros_kernel, nvidia_legacy_driver, configure, users, desktop_setup, extras,
+STEPS = [prepare, partition, install_packages, copy_puros_files, puros_kernel, nvidia_legacy_driver, configure, users, desktop_setup, extras,
          bootloader, finish]
 
 
@@ -1467,7 +1494,7 @@ def main():
     finally:
         # a failed install must not leave the temporary passwordless sudo behind on the disk
         if not DRY:
-            Path(f"{MNT}/etc/sudoers.d/99-furros-install").unlink(missing_ok=True)
+            Path(f"{MNT}/etc/sudoers.d/99-puros-install").unlink(missing_ok=True)
     return 0
 
 

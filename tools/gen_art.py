@@ -1,4 +1,4 @@
-"""Generate FurrOS branding: logo, wallpapers, boot splashes, plymouth assets."""
+"""Generate PurOS branding: logo, wallpapers, boot splashes, plymouth assets."""
 import math
 import random
 import sys
@@ -6,8 +6,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-ART = Path(r"D:\FurrOS\art")
-OUT = Path(r"D:\FurrOS\brand")
+ART = Path(r"D:\PurOS\art")
+OUT = Path(r"D:\PurOS\brand")
 OUT.mkdir(parents=True, exist_ok=True)
 
 # Palette taken from the character: striped sweater, eyes, collar, hearts
@@ -243,7 +243,7 @@ def paste_center(base, layer, cx, cy):
 
 
 # ---------- wallpapers ----------
-def wall_default(w=1920, h=1080, name="furros-default"):
+def wall_default(w=1920, h=1080, name="puros-default"):
     img = gradient(w, h, (40, 10, 22), BLACK).convert("RGBA")
     stripes(img, MAROON, 70, int(w / 16), int(w / 10))
     scatter(img, 7, 140, 45)
@@ -272,7 +272,7 @@ def wall_pink(w=1920, h=1080):
     scatter(img, 11, 40, 90)
     lk = lockup(int(h * 0.15))
     paste_center(img, lk, w / 2, h / 2)
-    img.convert("RGB").save(OUT / "furros-bubblegum.png")
+    img.convert("RGB").save(OUT / "puros-bubblegum.png")
 
 
 def wall_from_thumb(src, name, w=1920, h=1080, accent=CYAN):
@@ -381,7 +381,7 @@ def lapa_assets():
         small = st.copy()
         small.thumbnail((520, 520), Image.LANCZOS)
         small.save(mdir / f"lapa-{pose}-small.png")
-        # wallpaper: sticker on the right, FurrOS lockup on the left. Small sources are scaled up too;
+        # wallpaper: sticker on the right, PurOS lockup on the left. Small sources are scaled up too;
         # art cut off at the bottom of the drawing sits lower so its straight edge stays off screen
         w, h = 1920, 1080
         bg = dalmatian_bg(w, h, seed=i + 3)
@@ -397,20 +397,20 @@ def lapa_assets():
         d = ImageDraw.Draw(bg)
         d.text((int(w * 0.075), int(h * 0.36) + lk.height + 10), "Лапа одобряет  •  Lapa approves",
                font=font(F_UI, 34), fill=CREAM, stroke_width=3, stroke_fill=BLACK)
-        bg.convert("RGB").save(OUT / f"furros-lapa-{pose}.png")
+        bg.convert("RGB").save(OUT / f"puros-tray-{pose}.png")
 
 
 # Velvet (art: sxshely) and Mimi (art: crispytyph), 25.11.2026: cut out without a sticker rim (the user's choice)
 # in brand/замена-тарояды/cut. (cutout, wallpaper name, caption, full body?)
 CHARACTERS = [
-    ("velvet.png", "furros-velvet", "Велвет одобряет  •  Velvet approves", True),
-    ("velvet-2.png", "furros-velvet-2", "Велвет одобряет  •  Velvet approves", False),
-    ("mimi.png", "furros-mimi", "Мими одобряет  •  Mimi approves", True),
+    ("velvet.png", "puros-velvet", "Велвет одобряет  •  Velvet approves", True),
+    ("velvet-2.png", "puros-velvet-2", "Велвет одобряет  •  Velvet approves", False),
+    ("mimi.png", "puros-mimi", "Мими одобряет  •  Mimi approves", True),
 ]
 
 
 def character_walls():
-    """Static wallpapers with Velvet and Mimi: the plain cutout (no white rim) on the FurrOS background."""
+    """Static wallpapers with Velvet and Mimi: the plain cutout (no white rim) on the PurOS background."""
     for i, (src_name, name, caption, full_body) in enumerate(CHARACTERS):
         src = OUT / "замена-тарояды" / "cut" / src_name
         if not src.exists():
@@ -461,10 +461,10 @@ def sddm_bg():
 
 def icons():
     lg = logo(512)
-    lg.save(OUT / "furros-logo.png")
+    lg.save(OUT / "puros-logo.png")
     for s in (16, 22, 24, 32, 48, 64, 128, 256):
-        lg.resize((s, s), Image.LANCZOS).save(OUT / f"furros-logo-{s}.png")
-    lockup(160).save(OUT / "furros-lockup.png")
+        lg.resize((s, s), Image.LANCZOS).save(OUT / f"puros-logo-{s}.png")
+    lockup(160).save(OUT / "puros-lockup.png")
 
 
 if __name__ == "__main__":
@@ -472,9 +472,9 @@ if __name__ == "__main__":
     wall_default()
     wall_pink()
     thumbs = {
-        "yt_wP_7-zq_zio.jpg": "furros-just-be-competent",
-        "yt_xjqfhoIGWSE.jpg": "furros-pitbull-terrier",
-        "yt_sTMv_SLr0eg.jpg": "furros-bothered",
+        "yt_wP_7-zq_zio.jpg": "puros-just-be-competent",
+        "yt_xjqfhoIGWSE.jpg": "puros-pitbull-terrier",
+        "yt_sTMv_SLr0eg.jpg": "puros-bothered",
     }
     for src, name in thumbs.items():
         wall_from_thumb(ART / src, name)
@@ -484,7 +484,7 @@ if __name__ == "__main__":
         files = sorted((ART / folder).glob("*.*")) if (ART / folder).exists() else []
         for i, p in enumerate(files):
             try:
-                wall_from_thumb(p, f"furros-{folder}-{i + 1}")
+                wall_from_thumb(p, f"puros-{folder}-{i + 1}")
             except Exception as e:  # noqa: BLE001
                 print("skip", p, e, file=sys.stderr)
     syslinux_splash()

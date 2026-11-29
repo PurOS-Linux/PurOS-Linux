@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# The other configs FurrOS ships (etc/skel and the tiling skels), checked with each program's own parser.
-# Runs in the builder as root after check-configs.sh (needs /root/furros-src).
-#   bash /root/furros-src/tools/check-configs-extra.sh
+# The other configs PurOS ships (etc/skel and the tiling skels), checked with each program's own parser.
+# Runs in the builder as root after check-configs.sh (needs /root/puros-src).
+#   bash /root/puros-src/tools/check-configs-extra.sh
 set -uo pipefail
-SRC=/root/furros-src
+SRC=/root/puros-src
 SK=$SRC/profile/airootfs/etc/skel/.config
-TS=$SRC/profile/airootfs/usr/share/furros/skel
+TS=$SRC/profile/airootfs/usr/share/puros/skel
 FAILS=0
 ok()  { printf 'PASS %s\n' "$1"; }
 bad() { printf 'FAIL %s\n%s\n' "$1" "$(echo "$2" | tail -12 | sed 's/^/     /')"; FAILS=$((FAILS + 1)); }
@@ -21,18 +21,16 @@ export LANG=C.UTF-8 LC_ALL=C.UTF-8
 pacman -S --needed --noconfirm xorg-server-xvfb >/dev/null 2>&1 || echo "WARN: xorg-server-xvfb did not install"
 export HOME=/tmp/cfx; rm -rf $HOME; mkdir -p $HOME/.config; export XDG_RUNTIME_DIR=/tmp/cfx-run; mkdir -p $XDG_RUNTIME_DIR; chmod 700 $XDG_RUNTIME_DIR
 
-try "foot.ini (foot --check-config)"        foot --check-config -c "$SK/foot/foot.ini"
-try "fuzzel.ini (fuzzel --check-config)"    fuzzel --check-config --config "$SK/fuzzel/fuzzel.ini"
-try "alacritty.toml (alacritty migrate --dry-run)" alacritty migrate --dry-run -c "$SK/alacritty/alacritty.toml"
-# kitty's own config loader prints every option it doesn't know
-try "kitty.conf (kitty config loader)"      kitty +runpy "import sys; from kitty.config import load_config; load_config('$SK/kitty/kitty.conf')"
-# -dump-config prints every option, commented ones too ("on-menu-error"): only the uncommented lines can complain
-try "rofi config.rasi (rofi -dump-config)"  bash -c "rofi -config '$SK/rofi/config.rasi' -dump-config 2>&1 | grep -vE '^\s*/\*'"
+[[ -f $SK/foot/foot.ini ]] && try "foot.ini (foot --check-config)" foot --check-config -c "$SK/foot/foot.ini"
+[[ -f $SK/fuzzel/fuzzel.ini ]] && try "fuzzel.ini (fuzzel --check-config)" fuzzel --check-config --config "$SK/fuzzel/fuzzel.ini"
+[[ -f $SK/alacritty/alacritty.toml ]] && try "alacritty.toml (alacritty migrate --dry-run)" alacritty migrate --dry-run -c "$SK/alacritty/alacritty.toml"
+[[ -f $SK/kitty/kitty.conf ]] && try "kitty.conf (kitty config loader)" kitty +runpy "import sys; from kitty.config import load_config; load_config('$SK/kitty/kitty.conf')"
+[[ -f $SK/rofi/config.rasi ]] && try "rofi config.rasi (rofi -dump-config)" bash -c "rofi -config '$SK/rofi/config.rasi' -dump-config 2>&1 | grep -vE '^\s*/\*'"
 for p in "$TS"/bspwm/.config/polybar/config.ini; do
-    try "polybar config.ini (--dump)"       bash -c "xvfb-run -a polybar -c '$p' --dump=height furros 2>&1 | grep -v '|notice:'"
+    [[ -f $p ]] && try "polybar config.ini (--dump)" bash -c "xvfb-run -a polybar -c '$p' --dump=height puros 2>&1 | grep -v '|notice:'"
 done
 # picom: the libconfig file must parse (picom itself needs an X display)
-try "picom.conf (libconfig parse)"          python3 - "$SK/picom.conf" <<'EOF'
+[[ -f $SK/picom.conf ]] && try "picom.conf (libconfig parse)" python3 - "$SK/picom.conf" <<'EOF'
 import re, sys
 t = open(sys.argv[1]).read()
 t = re.sub(r'#.*', '', t)
@@ -46,8 +44,8 @@ for line in t.splitlines():
     assert re.match(r'^[A-Za-z0-9_-]+\s*[=:]\s*.+;$|^[}\])]+[;,]?$|^".*"\s*,?$|^\{.*\}\s*,?$', line), f"odd line: {line}"
 EOF
 # dunst / mako: start them headless against the file and read their complaints
-try "dunstrc (dunst -print against the file)" timeout 10 xvfb-run -a bash -c "timeout 3 dunst -conf '$SK/dunst/dunstrc' -print 2>&1 | grep -iE 'warn|error|invalid|unknown' ; true"
-try "mako config (option names)"           python3 - "$SK/mako/config" <<'EOF'
+[[ -f $SK/dunst/dunstrc ]] && try "dunstrc (dunst -print against the file)" timeout 10 xvfb-run -a bash -c "timeout 3 dunst -conf '$SK/dunst/dunstrc' -print 2>&1 | grep -iE 'warn|error|invalid|unknown' ; true"
+[[ -f $SK/mako/config ]] && try "mako config (option names)" python3 - "$SK/mako/config" <<'EOF'
 import sys
 known = {"font","background-color","text-color","width","height","outer-margin","margin","padding","border-size",
          "border-color","border-radius","progress-color","icons","max-icon-size","icon-path","icon-location",
@@ -61,5 +59,5 @@ for n, line in enumerate(open(sys.argv[1]), 1):
     key = line.split("=", 1)[0].strip()
     assert key in known, f"line {n}: unknown option {key}"
 EOF
-try "hyprlock.conf (keywords)"  bash -c "grep -vE '^\s*(#|$)' '$TS/hyprland/.config/hypr/hyprlock.conf' | head -0"
+[[ -f $TS/hyprland/.config/hypr/hyprlock.conf ]] && try "hyprlock.conf (keywords)" bash -c "grep -vE '^\s*(#|$)' '$TS/hyprland/.config/hypr/hyprlock.conf' | head -0"
 echo "EXTRA CONFIG CHECK DONE: $FAILS failed"

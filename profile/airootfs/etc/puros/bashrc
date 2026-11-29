@@ -1,0 +1,35 @@
+# PurOS interactive shell extras (Monochrome Edition)
+[[ $- != *i* ]] && return
+
+PS1='\[\e[1;97m\]🐾 \u\[\e[0m\]@\[\e[38;2;185;185;185m\]\h\[\e[0m\] \w \$ '
+
+alias ls='ls --color=auto'
+alias ll='ls -lah --color=auto'
+alias grep='grep --color=auto'
+alias bark='echo "Гав! Какой послушный, хороший мальчик~ 🐾"'
+alias woof='bark'
+alias pet='echo "*мягко гладит по голове* Молодец, хороший мальчик 🖤🤍"'
+alias treat='sudo pacman -Syu'
+
+_furros_hint() { [[ -n ${FURROS_HINT_SHOWN-} ]] && return; FURROS_HINT_SHOWN=1; command -v furros-pacman-hint >/dev/null && furros-pacman-hint; }
+sudo() {
+    if [[ ${1-} == pacman && ${2-} == -[SUR]* ]]; then _furros_hint; fi
+    command sudo "$@"
+}
+pacman() {
+    if [[ ${1-} == -[SUR]* ]]; then _furros_hint; fi
+    command pacman "$@"
+}
+yay() {
+    if [[ $# -eq 0 || ${1-} == -S* ]]; then
+        _furros_hint
+        command yay --cleanmenu=false --diffmenu=false --editmenu=false --removemake "$@"
+    else
+        command yay "$@"
+    fi
+}
+
+if [[ -z ${FURROS_NO_FETCH-} && -z ${FURROS_FETCHED-} ]] && command -v fastfetch >/dev/null && [[ ${SHLVL:-1} -le 2 ]]; then
+    FURROS_FETCHED=1
+    fastfetch
+fi

@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=PurOS Pet
+Name[ru]=Питомец PurOS
+Name[pl]=Pupil PurOS
+Name[es]=Mascota PurOS
+Comment=Interactive monochrome desktop companion and mini-games
+Comment[ru]=Интерактивный ЧБ питомец для рабочего стола с предметами и мини-игрой
+Comment[pl]=Interaktywny czarno-biały towarzysz pulpitu i mini-gry
+Comment[es]=Mascota interactiva monocromática de escritorio y minijuegos
+Exec=puros-pet
+Icon=puros-pet
+Terminal=false
+Categories=Utility;Amusement;
+Keywords=pet;mascot;dog;puros;game;companion;
+StartupWMClass=puros-pet

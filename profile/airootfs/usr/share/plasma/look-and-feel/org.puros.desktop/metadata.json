@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [{ "Name": "PurOS" }],
+        "Category": "",
+        "Description": "PurOS splash screen",
+        "Id": "org.puros.desktop",
+        "License": "GPLv2+",
+        "Name": "PurOS",
+        "Version": "1.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}

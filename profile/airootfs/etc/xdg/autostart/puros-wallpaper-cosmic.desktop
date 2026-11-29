@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PurOS live wallpaper
+Comment=Plays the live wallpaper on COSMIC (does nothing when a still picture is set)
+Exec=puros-wallpaper
+OnlyShowIn=COSMIC;
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

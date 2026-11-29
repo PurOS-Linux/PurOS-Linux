@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=PurOS Pet
+Name[ru]=Питомец PurOS
+Comment=Interactive PurOS desktop companion
+Comment[ru]=Интерактивный питомец PurOS
+Exec=puros-pet --autostart
+Icon=puros-pet
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

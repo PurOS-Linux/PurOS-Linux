@@ -1,7 +1,7 @@
-"""Prepares what FurrBoot carries inside its .efi file:  python build_assets.py
+"""Prepares what PurBoot carries inside its .efi file:  python build_assets.py
 - fonts: Dela Gothic One + static Nunito 800/900 (OFL, the loader can't use variable fonts)
-- art: logo, Pixie, lying Pixie as stickers (white outline + ink edge), in QOI format
-Output: ../furrboot/assets/ (included with include_bytes!)."""
+- art: logo and monochrome paw stickers (white outline + ink edge), in QOI format
+Output: ../purboot/assets/ (included with include_bytes!)."""
 import struct
 import sys
 from pathlib import Path
@@ -10,7 +10,7 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE.parent / "furrboot" / "assets"
+OUT = HERE.parent / "purboot" / "assets"
 OUT.mkdir(parents=True, exist_ok=True)
 sys.path.insert(0, str(HERE.parent / "mockup"))
 import make_mockup as mk  # noqa: E402  (sticker() and art() are shared with the mockups)
@@ -26,7 +26,7 @@ def fonts():
     from fontTools import subset
     src = HERE.parent / "fonts"
     (OUT / "dela.ttf").write_bytes((src / "DelaGothicOne-Regular.ttf").read_bytes())
-    # the full Nunito (OFL, D:\FurrOS\fonts): the old copy here was a trimmed web subset without Polish letters
+    # the full Nunito (OFL, D:\PurOS\fonts): the old copy here was a trimmed web subset without Polish letters
     nunito = HERE.parent.parent / "fonts" / "Nunito.ttf"
     unicodes = [u for a, b in RANGES for u in range(a, b + 1)]
     opts = subset.Options()
@@ -83,11 +83,10 @@ def qoi(im, path):
 
 def art():
     sizes = {}
-    # heights are for a 1080p screen; FurrBoot scales them for other resolutions
+    # heights are for a 1080p screen; PurBoot scales them for other resolutions
     sizes["logo"] = qoi(mk.art("logo", 64), OUT / "logo.qoi")
-    # v2 splash panel: characters about half the screen tall, at (close to) their source size
-    sizes["pixie"] = qoi(mk.sticker(mk.art("pixie", 640), 10), OUT / "pixie.qoi")
-    sizes["pixie_lying"] = qoi(mk.sticker(mk.art("pixie-lying", 320), 9), OUT / "pixie_lying.qoi")
+    sizes["paw_stand"] = qoi(mk.sticker(mk.art("logo", 420), 14), OUT / "paw_stand.qoi")
+    sizes["paw_rest"] = qoi(mk.sticker(mk.art("logo", 260), 12), OUT / "paw_rest.qoi")
     return sizes
 
 

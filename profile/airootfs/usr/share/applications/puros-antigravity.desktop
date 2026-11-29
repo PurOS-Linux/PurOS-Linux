@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Google Antigravity
+Name[ru]=Google Antigravity
+Name[pl]=Google Antigravity
+Name[es]=Google Antigravity
+Comment=AI-native agentic IDE and coding assistant
+Comment[ru]=Агентная AI IDE и ассистент Google Antigravity
+Comment[pl]=Agentowe AI IDE i asystent Google Antigravity
+Comment[es]=IDE agéntico con IA y asistente Google Antigravity
+Exec=agy %F
+Icon=puros-antigravity
+Terminal=false
+Categories=Development;IDE;
+Keywords=antigravity;agy;ai;ide;google;gemini;
+StartupNotify=true
+StartupWMClass=Antigravity

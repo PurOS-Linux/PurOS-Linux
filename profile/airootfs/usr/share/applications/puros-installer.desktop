@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Install PurOS
+Name[ru]=Установить PurOS
+Name[pl]=Zainstaluj PurOS
+Name[es]=Instalar PurOS
+Exec=puros-installer
+Icon=puros-installer
+Terminal=false
+Categories=System;
+StartupWMClass=puros-installer

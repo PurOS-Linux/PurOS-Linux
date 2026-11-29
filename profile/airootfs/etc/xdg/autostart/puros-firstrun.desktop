@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PurOS First Run
+Exec=/usr/local/bin/puros-firstrun
+Icon=puros
+NoDisplay=true
+X-KDE-autostart-phase=2
+X-GNOME-Autostart-Delay=2

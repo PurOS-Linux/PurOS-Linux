@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# ========================================================
+# Google Antigravity (AGY) Launcher for PurOS
+# ========================================================
+
+WHITE='\033[1;97m'
+GRAY='\033[38;2;180;180;180m'
+NC='\033[0m'
+
+find_agy_bin() {
+    for candidate in \
+        "/usr/bin/antigravity" \
+        "/usr/bin/antigravity-ide" \
+        "/opt/antigravity/antigravity" \
+        "/opt/antigravity-ide/antigravity" \
+        "$HOME/.antigravity/bin/agy" \
+        "$HOME/.local/bin/agy"; do
+        if [[ -x $candidate ]]; then
+            echo "$candidate"
+            return 0
+        fi
+    done
+    return 1
+}
+
+install_antigravity() {
+    echo -e "${WHITE}[*] Установка Google Antigravity из AUR...${NC}"
+    if command -v yay >/dev/null 2>&1; then
+        yay -S --needed --noconfirm antigravity || yay -S --needed --noconfirm antigravity-ide
+    else
+        TMPD=/tmp/puros-antigravity-aur
+        rm -rf "$TMPD"
+        git clone --depth 1 https://aur.archlinux.org/antigravity.git "$TMPD" || return 1
+        (cd "$TMPD" && makepkg -si --noconfirm)
+        rm -rf "$TMPD"
+    fi
+}
+
+BIN=$(find_agy_bin || true)
+if [[ ${1:-} == "--install" ]]; then
+    install_antigravity
+    BIN=$(find_agy_bin || true)
+    shift || true
+fi
+
+if [[ -n $BIN ]]; then
+    exec "$BIN" "$@"
+fi
+
+if [[ ! -t 0 ]]; then
+    for term in konsole cosmic-term kitty alacritty xterm; do
+        if command -v "$term" >/dev/null 2>&1; then
+            exec "$term" -e bash -c "agy --install; read -p '[Enter] '"
+        fi
+    done
+fi
+
+echo -e "${WHITE}"
+echo "    _         _   _                      _ _         "
+echo "   / \   _ __| |_(_) __ _ _ __ __ ___   _(_) |_ _   _ "
+echo "  / _ \ | '_ \ __| |/ _\` | '__/ _\` \ \ / / | __| | | |"
+echo " / ___ \| | | |_| | (_| | | | (_| |\ V /| | |_| |_| |"
+echo "/_/   \_\_|  \__|_|\__, |_|  \__,_| \_/ |_|\__|\__, |"
+echo "                   |___/                       |___/ "
+echo "         [ GOOGLE ANTIGRAVITY AGENT ENGINE ]          "
+echo -e "${NC}"
+echo -e "${WHITE}[*] Google Antigravity ещё не установлен локально.${NC}"
+echo -e "${GRAY}[+] Установить пакет из AUR можно командой: agy --install${NC}"
+echo -e "${GRAY}[+] Или задай ключ API: export GEMINI_API_KEY=...${NC}"
+if [[ -t 0 ]]; then
+    read -r -p "Установить Google Antigravity сейчас через AUR? [Y/n] " ans
+    if [[ -z $ans || $ans =~ ^[YyДд]$ ]]; then
+        install_antigravity
+        BIN=$(find_agy_bin || true)
+        if [[ -n $BIN ]]; then
+            exec "$BIN" "$@"
+        fi
+    fi
+fi

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=PurOS Tray
+Name[ru]=Трей PurOS
+Name[pl]=Tacka PurOS
+Comment=PurOS apps, disk space and achievements
+Comment[ru]=Меню PurOS, место на диске и достижения
+Exec=puros-tray
+Icon=puros
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "PurOS-ChangedLibrary",
+    "Name": "PurOS ChangedLibrary",
+    "Authors": [
+      {
+        "Name": "PurOS"
+      }
+    ],
+    "License": "Personal"
+  }
+}

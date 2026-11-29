@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Every gsettings key furros-firstrun writes, checked against the schemas of today's Arch packages (downloaded,
+# Every gsettings key puros-firstrun writes, checked against the schemas of today's Arch packages (downloaded,
 # not installed): the key must exist and the value must be in its range (enums such as picture-options,
 # accent-color). A key that no longer exists makes gsettings fail silently in firstrun (it runs quietly).
-#   bash /root/furros-src/tools/check-gsettings.sh   (in the builder, as root)
+#   bash /root/puros-src/tools/check-gsettings.sh   (in the builder, as root)
 set -uo pipefail
 CONF=/tmp/pkgcheck-pacman.conf; DB=/tmp/pkgcheck-db
 [ -f $CONF ] || { cp /etc/pacman.conf $CONF; mkdir -p $DB; }

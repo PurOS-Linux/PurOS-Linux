@@ -1,0 +1,9 @@
+[Unit]
+Description=Update the PurBoot boot menu
+Documentation=file:///usr/share/doc/purboot/README.md
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/purboot-update
+Nice=10
+IOSchedulingClass=idle

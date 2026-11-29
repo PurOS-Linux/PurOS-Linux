@@ -1,6 +1,6 @@
 # 🐾 Как установить PurOS 1.0 (бета)
 
-[English version below](#-how-to-install-furros-10-beta)
+[English version below](#-how-to-install-puros-10-beta)
 
 > ⚠️ Это бета. Перед установкой **сохрани важные файлы** на другой диск или в облако.
 
@@ -70,12 +70,12 @@
 ## 6. После установки
 
 - Тебя встретит Данёк, а потом Лапа покажет, где что, в **«Школе Лапы»**.
-- Обновлять систему: `furros-update` в терминале.
-- Если что-то сломалось после обновления — в меню загрузки FurrBoot можно загрузиться из снимка системы (на Btrfs).
+- Обновлять систему: `puros-update` в терминале.
+- Если что-то сломалось после обновления — в меню загрузки PurBoot можно загрузиться из снимка системы (на Btrfs).
 
 ## Если что-то пошло не так
 
-- **Чёрный экран после установки** — в меню загрузки выбери «Безопасная графика», войди и выполни `sudo furros-drivers --install`.
+- **Чёрный экран после установки** — в меню загрузки выбери «Безопасная графика», войди и выполни `sudo puros-drivers --install`.
 - **Windows просит ключ BitLocker**, когда выбираешь её в меню PurOS — введи ключ или запускай Windows через загрузочное меню компьютера (F8, F11 или F12).
 - **Нет нужного пункта в меню загрузки / не грузится** — заходи в [GitHub Issues](https://github.com/PurOS-Linux/PurOS-Linux/issues): там отвечают Лапа и команда.
 
@@ -151,11 +151,11 @@ The install takes 10 to 40 minutes, depending on your internet and computer. Whe
 ## 6. After installing
 
 - Danyok greets you, then Lapa shows you around in **Lapa's School**.
-- To update the system: `furros-update` in a terminal.
-- If an update broke something, the FurrBoot boot menu can start the system from a snapshot (on Btrfs).
+- To update the system: `puros-update` in a terminal.
+- If an update broke something, the PurBoot boot menu can start the system from a snapshot (on Btrfs).
 
 ## If something goes wrong
 
-- **Black screen after installing** — pick «Safe graphics» in the boot menu, log in and run `sudo furros-drivers --install`.
+- **Black screen after installing** — pick «Safe graphics» in the boot menu, log in and run `sudo puros-drivers --install`.
 - **Windows asks for the BitLocker key** when you pick it in the PurOS menu — enter the key, or start Windows from the computer's boot menu (F8, F11 or F12).
 - **A boot menu entry is missing / it won't boot** — join our [GitHub Issues](https://github.com/PurOS-Linux/PurOS-Linux/issues): Lapa and the team answer there.

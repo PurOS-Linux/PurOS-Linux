@@ -9,32 +9,32 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gen_art as g  # noqa: E402
 
-BRAND = Path(r"D:\FurrOS\brand")
-ROOT = Path(r"D:\FurrOS\profile\airootfs")
-SHARE = ROOT / "usr/share/furros"
-BG = ROOT / "usr/share/backgrounds/furros"
+BRAND = Path(r"D:\PurOS\brand")
+ROOT = Path(r"D:\PurOS\profile\airootfs")
+SHARE = ROOT / "usr/share/puros"
+BG = ROOT / "usr/share/backgrounds/puros"
 WALLS = ROOT / "usr/share/wallpapers"
 
-for d in (SHARE / "lapa", SHARE / "thumbs", SHARE / "previews", BG, ROOT / "usr/share/fonts/furros",
+for d in (SHARE / "lapa", SHARE / "thumbs", SHARE / "previews", BG, ROOT / "usr/share/fonts/puros",
           ROOT / "usr/share/pixmaps"):
     d.mkdir(parents=True, exist_ok=True)
 
 # wallpapers: plain files for every desktop + Plasma wallpaper packages
-for p in sorted(BRAND.glob("furros-*.png")):
-    if p.name.startswith(("furros-logo", "furros-lockup")) or p.stem in (
-            "furros-pitbull-terrier", "furros-just-be-competent", "furros-bothered"):
+for p in sorted(BRAND.glob("puros-*.png")):
+    if p.name.startswith(("puros-logo", "puros-lockup")) or p.stem in (
+            "puros-pitbull-terrier", "puros-just-be-competent", "puros-bothered"):
         continue  # these became animated wallpapers
     shutil.copy2(p, BG / p.name)
     t = Image.open(p).convert("RGB")
     t.thumbnail((360, 203), Image.LANCZOS)
     t.save(SHARE / "thumbs" / p.name)
-    pkg = "FurrOS" if p.stem == "furros-default" else "FurrOS-" + "".join(
-        w.capitalize() for w in p.stem.removeprefix("furros-").split("-"))
+    pkg = "PurOS" if p.stem == "puros-default" else "PurOS-" + "".join(
+        w.capitalize() for w in p.stem.removeprefix("puros-").split("-"))
     img_dir = WALLS / pkg / "contents/images"
     img_dir.mkdir(parents=True, exist_ok=True)
     shutil.copy2(p, img_dir / "1920x1080.png")
     (WALLS / pkg / "metadata.json").write_text(
-        '{"KPlugin": {"Id": "%s", "Name": "%s", "Authors": [{"Name": "FurrOS"}], "License": "Personal"}}\n'
+        '{"KPlugin": {"Id": "%s", "Name": "%s", "Authors": [{"Name": "PurOS"}], "License": "Personal"}}\n'
         % (pkg, pkg.replace("-", " ")), encoding="utf-8")
 
 for p in (BRAND.parent / "art" / "anim-out").glob("anim-*.png"):
@@ -48,7 +48,7 @@ for p in (BRAND / "lapa").glob("*.png"):
 # left the project and asked to remove her works, tools/remove_taroyadda.py)
 for d in (SHARE / "avatars", ROOT / "usr/share/plasma/avatars", ROOT / "usr/share/pixmaps/faces"):
     d.mkdir(parents=True, exist_ok=True)
-for p in (BRAND / "avatars").glob("furros-*.png"):
+for p in (BRAND / "avatars").glob("puros-*.png"):
     if "danyok" in p.name:
         continue
     for d in (SHARE / "avatars", ROOT / "usr/share/plasma/avatars", ROOT / "usr/share/pixmaps/faces"):
@@ -58,21 +58,21 @@ for p in (BRAND / "avatars").glob("furros-*.png"):
 for p in (BRAND / "pixie").glob("pixie-lying*.png"):
     if not p.stem.endswith("-src"):
         shutil.copy2(p, SHARE / "pixie" / p.name)
-for name in ("furros-logo.png", "furros-lockup.png", "splash.png"):
+for name in ("puros-logo.png", "puros-lockup.png", "splash.png"):
     shutil.copy2(BRAND / name, SHARE / name)
 # GDM shows its logo at the file's own size: a small lockup that sits under the user list
-lock = Image.open(BRAND / "furros-lockup.png")
-lock.resize((round(lock.width * 64 / lock.height), 64), Image.LANCZOS).save(SHARE / "furros-gdm-logo.png")
-shutil.copy2(BRAND / "furros-logo.png", ROOT / "usr/share/pixmaps/furros.png")
+lock = Image.open(BRAND / "puros-lockup.png")
+lock.resize((round(lock.width * 64 / lock.height), 64), Image.LANCZOS).save(SHARE / "puros-gdm-logo.png")
+shutil.copy2(BRAND / "puros-logo.png", ROOT / "usr/share/pixmaps/puros.png")
 for s in (16, 22, 24, 32, 48, 64, 128, 256):
     d = ROOT / f"usr/share/icons/hicolor/{s}x{s}/apps"
     d.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(BRAND / f"furros-logo-{s}.png", d / "furros.png")
-for f in Path(r"D:\FurrOS\fonts").glob("*"):
-    shutil.copy2(f, ROOT / "usr/share/fonts/furros" / f.name)
+    shutil.copy2(BRAND / f"puros-logo-{s}.png", d / "puros.png")
+for f in Path(r"D:\PurOS\fonts").glob("*"):
+    shutil.copy2(f, ROOT / "usr/share/fonts/puros" / f.name)
 
 # plymouth theme images
-ply = ROOT / "usr/share/plymouth/themes/furros"
+ply = ROOT / "usr/share/plymouth/themes/puros"
 ply.mkdir(parents=True, exist_ok=True)
 shutil.copy2(BRAND / "plymouth-logo.png", ply / "logo.png")
 shutil.copy2(BRAND / "plymouth-wordmark.png", ply / "wordmark.png")
@@ -80,18 +80,18 @@ for i in range(8):
     shutil.copy2(BRAND / f"plymouth-paw{i}.png", ply / f"paw{i}.png")
 
 # grub theme background
-grub = ROOT / "usr/share/grub/themes/furros"
+grub = ROOT / "usr/share/grub/themes/puros"
 grub.mkdir(parents=True, exist_ok=True)
-Image.open(BRAND / "furros-default.png").convert("RGB").save(grub / "background.png")
+Image.open(BRAND / "puros-default.png").convert("RGB").save(grub / "background.png")
 
 
-# ---------- desktop layout previews (schematic, drawn in FurrOS colours) ----------
+# ---------- desktop layout previews (schematic, drawn in PurOS colours) ----------
 W, H = 480, 270
 INK = (14, 8, 11)
 WIN = (42, 26, 34)
 BAR = (24, 14, 19)
 CY, PK, RD, CR = g.CYAN, g.PINK, g.RED, g.CREAM
-wall = Image.open(BRAND / "furros-default.png").convert("RGBA").resize((W, H), Image.LANCZOS)
+wall = Image.open(BRAND / "puros-default.png").convert("RGBA").resize((W, H), Image.LANCZOS)
 
 
 def window(d, box, title=True, accent=CY, radius=8):
@@ -205,20 +205,20 @@ def preview(did):
             d.rounded_rectangle((gap, top, mid - gap // 2, bot - gap), radius=rad, outline=CY, width=3)
         # terminal-ish text
         f = ImageFont.truetype(r"C:\Windows\Fonts\consola.ttf", 11)
-        d.text((gap + 10, top + 10), "furry@furros ~ $ fastfetch", fill=CY, font=f)
+        d.text((gap + 10, top + 10), "furry@puros ~ $ fastfetch", fill=CY, font=f)
     elif did == "console":
         im = Image.new("RGBA", (W, H), (12, 8, 10, 255))
         d = ImageDraw.Draw(im)
         f = ImageFont.truetype(r"C:\Windows\Fonts\consola.ttf", 13)
-        lines = ["FurrOS 1.0  tty1", "", "furros login: furry", "Password:",
-                 "", "furry@furros ~ $ bark", "Гав! ", "furry@furros ~ $ _"]
+        lines = ["PurOS 1.0  tty1", "", "puros login: furry", "Password:",
+                 "", "furry@puros ~ $ bark", "Гав! ", "furry@puros ~ $ _"]
         for i, l in enumerate(lines):
             d.text((16, 16 + i * 20), l, fill=CY if "$" in l else CR, font=f)
     im = im.convert("RGB")
     im.save(SHARE / "previews" / f"{did}.png")
 
 
-sys.path.insert(0, r"D:\FurrOS\src\installer")
+sys.path.insert(0, r"D:\PurOS\src\installer")
 import catalog  # noqa: E402
 
 for de in catalog.DESKTOPS:

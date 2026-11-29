@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Every desktop of the installer, with every app bundle: can pacman resolve the whole package list today?
 # Catches renamed/removed packages and conflicts before a real install does. Runs in the builder as root
-# (needs /root/furros-src). Multilib is enabled in a private pacman.conf for the 32-bit gaming packages.
-#   bash /root/furros-src/tools/check-packages.sh
+# (needs /root/puros-src). Multilib is enabled in a private pacman.conf for the 32-bit gaming packages.
+#   bash /root/puros-src/tools/check-packages.sh
 set -uo pipefail
-SRC=/root/furros-src
+SRC=/root/puros-src
 CONF=/tmp/pkgcheck-pacman.conf
 DB=/tmp/pkgcheck-db
 cp /etc/pacman.conf "$CONF"
@@ -23,8 +23,8 @@ print(json.dumps({"desktop": de, "apps": apps, "ui_lang": lang, "kernel": "linux
                   "wallpaper_video": "anim-two.mp4", "encrypt": True}))
 EOF
         pk=$(cd "$SRC/src/installer" && python3 backend.py --list-packages "$plan" 2>/dev/null | tail -1)
-        # the FurrOS packages themselves come from [furros], not from Arch
-        pk=$(tr ' ' '\n' <<<"$pk" | grep -v '^furros-' | grep -v '^$' | tr '\n' ' ')
+        # the PurOS packages themselves come from [puros], not from Arch
+        pk=$(tr ' ' '\n' <<<"$pk" | grep -v '^puros-' | grep -v '^$' | tr '\n' ' ')
         out=$(pacman --config "$CONF" --dbpath "$DB" -Sp --print-format '%n' $pk 2>&1 >/dev/null)
         if [ -n "$out" ]; then echo "FAIL $de ($lang): $out" | head -5; FAILS=$((FAILS + 1))
         else echo "PASS $de ($lang): $(wc -w <<<"$pk") packages resolve"; fi

@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "PurOS-LatexOled",
+    "Name": "PurOS LatexOled",
+    "Authors": [
+      {
+        "Name": "PurOS"
+      }
+    ],
+    "License": "Personal"
+  }
+}

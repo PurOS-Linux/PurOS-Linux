@@ -1,7 +1,7 @@
 """Live ISO boot menus: the normal entry boots with full graphics (the kernel driver for the card), and a second
 "safe graphics" entry adds nomodeset. Until 25.11 every live entry had nomodeset: integrated GPUs on old BIOS
 laptops then had no picture at all (tester reports 25.11: Acer Aspire 5315 / Core 2 Duo, AMD A6-7310).
-Covers UEFI (systemd-boot / FurrBoot entries), BIOS (syslinux) and the GRUB menus (Ventoy uses loopback.cfg).
+Covers UEFI (systemd-boot / PurBoot entries), BIOS (syslinux) and the GRUB menus (Ventoy uses loopback.cfg).
     python3 live_safe_entries.py <archiso profile dir>"""
 import pathlib
 import re

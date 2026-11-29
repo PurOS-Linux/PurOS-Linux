@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# ========================================================
+# PurOS Happ VPN Launcher & Auto-Installer (Monochrome Edition)
+# Official Arch Linux package from Happ-proxy/happ-desktop
+# ========================================================
+set -e
+
+WHITE='\033[1;97m'
+GRAY='\033[38;2;180;180;180m'
+DIM='\033[38;2;130;130;130m'
+NC='\033[0m'
+
+echo -e "${WHITE}[ 🐾 PUR-OS // HAPP VPN ]${NC}"
+echo -e "${GRAY}Какой хороший мальчик, решил защитить своё соединение~${NC}\n"
+
+configure_ufw_tun() {
+    if command -v ufw &> /dev/null; then
+        if sudo ufw status | grep -q "Status: active"; then
+            echo -e "${DIM}[*] Открываю туннельный интерфейс tun0 в UFW для твоего комфорта...${NC}"
+            sudo ufw allow in on tun0 >/dev/null 2>&1 || true
+            sudo ufw allow out on tun0 >/dev/null 2>&1 || true
+        fi
+    fi
+}
+
+if command -v happ &> /dev/null || [ -x "/usr/bin/Happ" ] || [ -x "/opt/Happ/Happ" ]; then
+    configure_ufw_tun
+    echo -e "${WHITE}[✓] Умница! Запускаю Happ VPN. Вставляй подписку VLESS/Reality и гуляй безопасно~ 🐾${NC}"
+    notify-send "🐾 Хороший мальчик!" "Happ VPN запущен. Безопасного плавания в сети~" 2>/dev/null || true
+    if command -v happ &> /dev/null; then
+        exec happ "$@"
+    elif [ -x "/usr/bin/Happ" ]; then
+        exec /usr/bin/Happ "$@"
+    else
+        exec /opt/Happ/Happ "$@"
+    fi
+fi
+
+CACHED_PKG=$(find /usr/share/puros/pkgs -maxdepth 1 -name 'Happ*.pkg.tar.zst' 2>/dev/null | head -n1 || true)
+TMP_PKG="/tmp/Happ.linux.x64.pkg.tar.zst"
+HAPP_URL="https://github.com/Happ-proxy/happ-desktop/releases/latest/download/Happ.linux.x64.pkg.tar.zst"
+
+if [ -n "$CACHED_PKG" ] && [ -f "$CACHED_PKG" ]; then
+    echo -e "${GRAY}[*] Найден встроенный пакет Happ! Устанавливаю для хорошего мальчика...${NC}"
+    sudo pacman -U --noconfirm "$CACHED_PKG"
+elif command -v yay &> /dev/null; then
+    echo -e "${GRAY}[*] Ставлю happ-desktop-bin через yay... Потерпи секундочку, хороший мальчик~${NC}"
+    yay -S --needed --noconfirm happ-desktop-bin
+else
+    echo -e "${GRAY}[*] Скачиваю свежий официальный пакет Happ для Arch Linux с GitHub...${NC}"
+    curl -L --fail -o "$TMP_PKG" "$HAPP_URL"
+    echo -e "${GRAY}[*] Устанавливаю пакет через pacman...${NC}"
+    sudo pacman -U --noconfirm "$TMP_PKG"
+    rm -f "$TMP_PKG"
+fi
+
+configure_ufw_tun
+echo -e "\n${WHITE}[✓] Готово! Ты такой послушный и терпеливый — настоящий хороший мальчик~ 🐾${NC}"
+notify-send "🐾 Умница!" "Happ VPN установлен и готов к работе!" 2>/dev/null || true
+
+if command -v happ &> /dev/null; then
+    exec happ "$@"
+elif [ -x "/usr/bin/Happ" ]; then
+    exec /usr/bin/Happ "$@"
+elif [ -x "/opt/Happ/Happ" ]; then
+    exec /opt/Happ/Happ "$@"
+fi

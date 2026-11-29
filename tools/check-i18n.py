@@ -25,7 +25,7 @@ def need(s, where):
         missing.setdefault(s, (where, lacks))
 
 
-for f in ("furros_installer.py", "backend.py"):
+for f in ("puros_installer.py", "backend.py"):
     tree = ast.parse((INST / f).read_text(encoding="utf-8"))
     for node in ast.walk(tree):
         if isinstance(node, ast.Call):
