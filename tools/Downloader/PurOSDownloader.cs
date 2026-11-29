@@ -83,7 +83,14 @@ namespace PurOSDownloader
             }
             catch { }
 
-            ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; // TLS 1.2
+            try
+            {
+                ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | (SecurityProtocolType)12288;
+            }
+            catch
+            {
+                ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
+            }
             BuildUi();
             CheckLatestAsync();
         }
@@ -316,21 +323,104 @@ namespace PurOSDownloader
             return bytes + " Б";
         }
 
-        public static ReleaseBuild FetchLatestBuild(string repo)
+        private static string HttpGetText(string url)
         {
-            string url = "https://api.github.com/repos/" + repo.Trim() + "/releases?per_page=15";
             HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
             req.UserAgent = "PurOS-Downloader/1.0";
-            req.Accept = "application/vnd.github+json";
+            req.Accept = url.Contains("api.github.com") ? "application/vnd.github+json" : "text/html,*/*";
             req.Timeout = 25000;
-
-            string json;
             using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
             using (StreamReader sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
             {
-                json = sr.ReadToEnd();
+                return sr.ReadToEnd();
+            }
+        }
+
+        private static long ProbeContentLength(string url)
+        {
+            try
+            {
+                HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
+                req.Method = "HEAD";
+                req.UserAgent = "PurOS-Downloader/1.0";
+                req.AllowAutoRedirect = true;
+                req.Timeout = 20000;
+                using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
+                {
+                    if (resp.ContentLength > 0) return resp.ContentLength;
+                }
+            }
+            catch { }
+            return -1;
+        }
+
+        private static ReleaseBuild BuildFromAssets(string tag, string title, List<AssetItem> rawAssets)
+        {
+            List<AssetItem> isos = new List<AssetItem>();
+            List<AssetItem> parts = new List<AssetItem>();
+            Dictionary<string, AssetItem> shaMap = new Dictionary<string, AssetItem>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (AssetItem src in rawAssets)
+            {
+                string name = src.Name;
+                if (name.EndsWith(".iso", StringComparison.OrdinalIgnoreCase))
+                {
+                    src.PartIndex = 0;
+                    isos.Add(src);
+                }
+                else
+                {
+                    Match m = Regex.Match(name, @"^(.+\.iso)\.part(\d+)$", RegexOptions.IgnoreCase);
+                    if (m.Success)
+                    {
+                        src.PartIndex = int.Parse(m.Groups[2].Value);
+                        parts.Add(src);
+                    }
+                    else if (name.EndsWith(".iso.sha256", StringComparison.OrdinalIgnoreCase))
+                    {
+                        shaMap[name] = src;
+                    }
+                }
             }
 
+            if (isos.Count == 0 && parts.Count == 0) return null;
+
+            ReleaseBuild b = new ReleaseBuild();
+            b.Tag = tag;
+            b.Title = string.IsNullOrEmpty(title) ? tag : title;
+
+            if (parts.Count > 0)
+            {
+                parts.Sort(delegate(AssetItem x, AssetItem y) { return x.PartIndex.CompareTo(y.PartIndex); });
+                Match m = Regex.Match(parts[0].Name, @"^(.+\.iso)\.part\d+$", RegexOptions.IgnoreCase);
+                b.IsoName = m.Groups[1].Value;
+                b.Pieces = parts;
+            }
+            else
+            {
+                b.IsoName = isos[0].Name;
+                b.Pieces.Add(isos[0]);
+            }
+
+            long sum = 0;
+            foreach (AssetItem p in b.Pieces)
+            {
+                if (p.Size <= 0) p.Size = ProbeContentLength(p.Url);
+                if (p.Size <= 0) return null;
+                sum += p.Size;
+            }
+            b.TotalSize = sum;
+
+            AssetItem sha;
+            if (shaMap.TryGetValue(b.IsoName + ".sha256", out sha))
+                b.ShaAsset = sha;
+
+            return b;
+        }
+
+        private static ReleaseBuild FetchViaApi(string cleanRepo)
+        {
+            string json = HttpGetText("https://api.github.com/repos/" + cleanRepo + "/releases?per_page=15");
             JavaScriptSerializer ser = new JavaScriptSerializer();
             ser.MaxJsonLength = int.MaxValue;
             object[] releases = ser.Deserialize<object[]>(json);
@@ -345,74 +435,73 @@ namespace PurOSDownloader
                 object[] assets = rel.ContainsKey("assets") ? (rel["assets"] as object[]) : null;
                 if (assets == null || assets.Length == 0) continue;
 
-                List<AssetItem> isos = new List<AssetItem>();
-                List<AssetItem> parts = new List<AssetItem>();
-                Dictionary<string, AssetItem> shaMap = new Dictionary<string, AssetItem>(StringComparer.OrdinalIgnoreCase);
-
+                List<AssetItem> raw = new List<AssetItem>();
                 foreach (object aObj in assets)
                 {
                     Dictionary<string, object> a = aObj as Dictionary<string, object>;
                     if (a == null) continue;
-                    string name = Convert.ToString(a["name"]);
-                    string dlUrl = Convert.ToString(a["browser_download_url"]);
-                    long sz = Convert.ToInt64(a["size"]);
-
-                    if (name.EndsWith(".iso", StringComparison.OrdinalIgnoreCase))
-                    {
-                        AssetItem it = new AssetItem();
-                        it.Name = name; it.Url = dlUrl; it.Size = sz; it.PartIndex = 0;
-                        isos.Add(it);
-                    }
-                    else
-                    {
-                        Match m = Regex.Match(name, @"^(.+\.iso)\.part(\d+)$", RegexOptions.IgnoreCase);
-                        if (m.Success)
-                        {
-                            AssetItem it = new AssetItem();
-                            it.Name = name; it.Url = dlUrl; it.Size = sz;
-                            it.PartIndex = int.Parse(m.Groups[2].Value);
-                            parts.Add(it);
-                        }
-                        else if (name.EndsWith(".iso.sha256", StringComparison.OrdinalIgnoreCase))
-                        {
-                            AssetItem it = new AssetItem();
-                            it.Name = name; it.Url = dlUrl; it.Size = sz;
-                            shaMap[name] = it;
-                        }
-                    }
+                    AssetItem it = new AssetItem();
+                    it.Name = Convert.ToString(a["name"]);
+                    it.Url = Convert.ToString(a["browser_download_url"]);
+                    it.Size = Convert.ToInt64(a["size"]);
+                    raw.Add(it);
                 }
 
-                if (isos.Count == 0 && parts.Count == 0) continue;
-
-                ReleaseBuild b = new ReleaseBuild();
-                b.Tag = Convert.ToString(rel["tag_name"]);
-                b.Title = Convert.ToString(rel["name"]);
-                if (string.IsNullOrEmpty(b.Title)) b.Title = b.Tag;
-
-                if (parts.Count > 0)
-                {
-                    parts.Sort(delegate(AssetItem x, AssetItem y) { return x.PartIndex.CompareTo(y.PartIndex); });
-                    Match m = Regex.Match(parts[0].Name, @"^(.+\.iso)\.part\d+$", RegexOptions.IgnoreCase);
-                    b.IsoName = m.Groups[1].Value;
-                    b.Pieces = parts;
-                }
-                else
-                {
-                    b.IsoName = isos[0].Name;
-                    b.Pieces.Add(isos[0]);
-                }
-
-                long sum = 0;
-                foreach (AssetItem p in b.Pieces) sum += p.Size;
-                b.TotalSize = sum;
-
-                AssetItem sha;
-                if (shaMap.TryGetValue(b.IsoName + ".sha256", out sha))
-                    b.ShaAsset = sha;
-
-                return b;
+                ReleaseBuild b = BuildFromAssets(Convert.ToString(rel["tag_name"]), Convert.ToString(rel["name"]), raw);
+                if (b != null) return b;
             }
             return null;
+        }
+
+        private static ReleaseBuild FetchViaWeb(string cleanRepo)
+        {
+            string relHtml = HttpGetText("https://github.com/" + cleanRepo + "/releases");
+            string escRepo = Regex.Escape(cleanRepo);
+            MatchCollection tagMatches = Regex.Matches(relHtml, "/" + escRepo + @"/releases/tag/([^""'<>\s?#]+)");
+            List<string> tags = new List<string>();
+            HashSet<string> seenTags = new HashSet<string>(StringComparer.Ordinal);
+            foreach (Match tm in tagMatches)
+            {
+                string tag = WebUtility.HtmlDecode(tm.Groups[1].Value);
+                if (seenTags.Add(tag)) tags.Add(tag);
+            }
+
+            foreach (string tag in tags)
+            {
+                string eaHtml = HttpGetText("https://github.com/" + cleanRepo + "/releases/expanded_assets/" + Uri.EscapeDataString(tag));
+                MatchCollection dlMatches = Regex.Matches(eaHtml, "/" + escRepo + @"/releases/download/([^""'<>\s]+)");
+                List<AssetItem> raw = new List<AssetItem>();
+                HashSet<string> seenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (Match dm in dlMatches)
+                {
+                    string relPath = dm.Value;
+                    int slash = relPath.LastIndexOf('/');
+                    if (slash < 0 || slash >= relPath.Length - 1) continue;
+                    string name = Uri.UnescapeDataString(relPath.Substring(slash + 1));
+                    if (!seenNames.Add(name)) continue;
+                    AssetItem it = new AssetItem();
+                    it.Name = name;
+                    it.Url = "https://github.com" + relPath;
+                    it.Size = 0; // lazily resolved only for matching ISO pieces via HEAD
+                    raw.Add(it);
+                }
+                ReleaseBuild b = BuildFromAssets(tag, "PurOS " + tag, raw);
+                if (b != null) return b;
+            }
+            return null;
+        }
+
+        public static ReleaseBuild FetchLatestBuild(string repo)
+        {
+            string cleanRepo = repo.Trim();
+            try
+            {
+                ReleaseBuild apiBuild = FetchViaApi(cleanRepo);
+                if (apiBuild != null) return apiBuild;
+            }
+            catch { }
+
+            return FetchViaWeb(cleanRepo);
         }
 
         private void CheckLatestAsync()
@@ -728,6 +817,15 @@ namespace PurOSDownloader
             if (args != null && args.Length > 0 && args[0] == "--self-test")
             {
                 Console.WriteLine("PUROS DOWNLOADER SELF-TEST OK | Repo=" + DefaultRepo + " | NoWSL=True");
+                return 0;
+            }
+            if (args != null && args.Length > 0 && args[0] == "--self-test-fetch")
+            {
+                try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | (SecurityProtocolType)12288; }
+                catch { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; }
+                ReleaseBuild b = FetchLatestBuild(DefaultRepo);
+                if (b == null) { Console.Error.WriteLine("NULL RELEASE"); return 2; }
+                Console.WriteLine("FETCH OK | Tag=" + b.Tag + " | Iso=" + b.IsoName + " | Parts=" + b.Pieces.Count + " | Total=" + b.TotalSize + " | Sha=" + (b.ShaAsset != null));
                 return 0;
             }
 
